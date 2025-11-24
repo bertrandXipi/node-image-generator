@@ -5,6 +5,9 @@ import { useImageModal } from '../../store/useImageModal';
 import { generateImage, uploadImage } from '../../services/api';
 import './ModernImageGenerator.css';
 
+// Accès direct au store pour la sauvegarde immédiate
+const flowStore = useFlowStore;
+
 interface Props {
   data: TextToImageData;
 }
@@ -151,6 +154,10 @@ export default function ModernImageGenerator({ data }: Props) {
 
         // Attendre que toutes les générations soient terminées
         await Promise.all(generationPromises);
+        
+        // Sauvegarder après toutes les générations
+        const currentWorkspace = localStorage.getItem('current-workspace') || 'default';
+        flowStore.getState().saveWorkspace(currentWorkspace);
       } else {
         // Génération simple
         const result = await generateImage({
@@ -166,6 +173,10 @@ export default function ModernImageGenerator({ data }: Props) {
 
         if (result.success && result.images) {
           updateNodeData(data.id, { outputs: result.images });
+          
+          // Sauvegarder immédiatement après génération
+          const currentWorkspace = localStorage.getItem('current-workspace') || 'default';
+          flowStore.getState().saveWorkspace(currentWorkspace);
           
           result.images.forEach(img => {
             import('../../utils/imageArchive').then(({ archiveImage }) => {

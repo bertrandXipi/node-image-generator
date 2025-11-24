@@ -28,9 +28,12 @@ export const useFlowStore = create<FlowState>((set, get) => ({
     set({
       nodes: applyNodeChanges(changes, get().nodes)
     });
-    // Auto-save après modification
-    const currentWorkspace = localStorage.getItem('current-workspace') || 'default';
-    setTimeout(() => get().saveWorkspace(currentWorkspace), 500);
+    // Auto-save seulement pour les changements importants (pas le drag)
+    const hasImportantChange = changes.some(c => c.type !== 'position');
+    if (hasImportantChange) {
+      const currentWorkspace = localStorage.getItem('current-workspace') || 'default';
+      setTimeout(() => get().saveWorkspace(currentWorkspace), 500);
+    }
   },
 
   onEdgesChange: (changes) => {
@@ -49,6 +52,12 @@ export const useFlowStore = create<FlowState>((set, get) => ({
   },
 
   addNode: (type, position) => {
+    // Vérifier que type est défini
+    if (!type) {
+      console.error('Type de node non défini');
+      return;
+    }
+
     const id = `node-${nodeId++}`;
     
     // Si pas de position fournie, calculer le centre de la vue actuelle
@@ -85,8 +94,13 @@ export const useFlowStore = create<FlowState>((set, get) => ({
       'text-to-image': 'Image Generator',
       'image-to-image': 'Image to Image',
       'text-node': 'Texte',
-      'assistant': 'Assistant'
+      'assistant': 'Assistant',
+      'media': 'Média'
     };
+
+    // Convertir type en string si nécessaire
+    const typeStr = String(type);
+    const label = customLabels[typeStr] || typeStr.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
 
     const newNode: Node<BaseNodeData> = {
       id,
@@ -94,8 +108,8 @@ export const useFlowStore = create<FlowState>((set, get) => ({
       position: nodePosition,
       data: {
         id,
-        type,
-        label: customLabels[type] || type.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
+        type: typeStr as any,
+        label,
         outputs: [],
         history: []
       }
@@ -122,15 +136,58 @@ export const useFlowStore = create<FlowState>((set, get) => ({
 
   saveWorkspace: (name) => {
     const state = get();
+    
+    // Nettoyer les données volumineuses avant sauvegarde
+    const cleanedNodes = state.nodes.map(node => ({
+      ...node,
+      data: {
+        ...node.data,
+        // Garder seulement les URLs, pas les données complètes
+        outputs: node.data.outputs?.map(img => ({
+          id: img.id,
+          url: img.url,
+          thumbnail: img.thumbnail,
+          metadata: img.metadata,
+          timestamp: img.timestamp
+        }))
+      }
+    }));
+
     const workspace = {
-      nodes: state.nodes,
+      nodes: cleanedNodes,
       edges: state.edges,
       viewport: state.viewport,
       savedAt: Date.now()
     };
-    localStorage.setItem(`workspace-${name}`, JSON.stringify(workspace));
-    localStorage.setItem('current-workspace', name);
-    console.log(`✅ Workspace "${name}" sauvegardé`);
+    
+    try {
+      localStorage.setItem(`workspace-${name}`, JSON.stringify(workspace));
+      localStorage.setItem('current-workspace', name);
+      console.log(`✅ Workspace "${name}" sauvegardé`);
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'QuotaExceededError') {
+        console.warn('⚠️ localStorage plein, nettoyage complet...');
+        // Vider complètement le localStorage sauf la clé actuelle
+        const keysToRemove = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i);
+          if (key && key !== `workspace-${name}` && key !== 'current-workspace') {
+            keysToRemove.push(key);
+          }
+        }
+        keysToRemove.forEach(key => localStorage.removeItem(key));
+        
+        // Réessayer
+        try {
+          localStorage.setItem(`workspace-${name}`, JSON.stringify(workspace));
+          localStorage.setItem('current-workspace', name);
+          console.log(`✅ Workspace "${name}" sauvegardé après nettoyage`);
+        } catch (retryError) {
+          console.error('❌ Impossible de sauvegarder le workspace:', retryError);
+          // Continuer sans sauvegarder plutôt que de bloquer l'app
+        }
+      }
+    }
   },
 
   loadWorkspace: (name) => {

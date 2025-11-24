@@ -16,7 +16,8 @@ export enum NodeType {
   BATCH_PROCESSOR = 'batch-processor',
   CHARACTER_REFERENCE = 'character-reference',
   TEXT_NODE = 'text-node',
-  ASSISTANT = 'assistant'
+  ASSISTANT = 'assistant',
+  MEDIA = 'media'
 }
 
 export interface BaseNodeData {

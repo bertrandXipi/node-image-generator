@@ -2,44 +2,39 @@ import { NodeType } from '@nano-banana/shared';
 import { useFlowStore } from '../store/useFlowStore';
 import './Toolbar.css';
 
-const nodeCategories = {
-  'Génération': [
-    { type: NodeType.TEXT_TO_IMAGE, label: 'Image Generator', icon: '✨' },
-    { type: NodeType.IMAGE_TO_IMAGE, label: 'Image to Image', icon: '🔄' }
-  ],
-  'Utilitaires': [
-    { type: NodeType.TEXT_NODE, label: 'Texte', icon: '📝' },
-    { type: NodeType.ASSISTANT, label: 'Assistant', icon: '🤖' }
-  ]
+const nodes = [
+  { type: NodeType.TEXT_TO_IMAGE, label: 'Image Generator', icon: 'sparkles' },
+  { type: NodeType.IMAGE_TO_IMAGE, label: 'Image to Image', icon: 'transform' },
+  { type: NodeType.TEXT_NODE, label: 'Texte', icon: 'type' },
+  { type: NodeType.MEDIA, label: 'Média', icon: 'image' },
+  { type: NodeType.ASSISTANT, label: 'Assistant', icon: 'bot' }
+];
+
+const iconSvgs: Record<string, string> = {
+  sparkles: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>',
+  transform: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="12 3 20 7.5 20 16.5 12 21 4 16.5 4 7.5 12 3"/><line x1="12" y1="12" x2="20" y2="7.5"/><line x1="12" y1="12" x2="12" y2="21"/><line x1="12" y1="12" x2="4" y2="7.5"/></svg>',
+  type: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>',
+  image: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>',
+  bot: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="16" rx="2"/><rect x="9" y="13" width="6" height="6"/><line x1="9" y1="5" x2="9" y2="9"/><line x1="15" y1="5" x2="15" y2="9"/></svg>'
 };
 
 export default function Toolbar() {
   const addNode = useFlowStore(state => state.addNode);
 
   const handleAddNode = (type: NodeType) => {
-    // Ne pas fournir de position, le store calculera le centre de la vue
     addNode(type);
   };
 
   return (
     <div className="toolbar">
-      {Object.entries(nodeCategories).map(([category, nodes]) => (
-        <div key={category} className="toolbar-category">
-          <h3>{category}</h3>
-          <div className="toolbar-nodes">
-            {nodes.map(node => (
-              <button
-                key={node.type}
-                className="node-button"
-                onClick={() => handleAddNode(node.type)}
-                title={node.label}
-              >
-                <span className="node-icon">{node.icon}</span>
-                <span className="node-label">{node.label}</span>
-              </button>
-            ))}
-          </div>
-        </div>
+      {nodes.map(node => (
+        <button
+          key={node.type}
+          className="toolbar-btn"
+          onClick={() => handleAddNode(node.type)}
+          title={node.label}
+          dangerouslySetInnerHTML={{ __html: iconSvgs[node.icon] }}
+        />
       ))}
     </div>
   );

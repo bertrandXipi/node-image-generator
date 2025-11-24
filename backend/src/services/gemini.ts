@@ -43,15 +43,34 @@ export class GeminiService {
   async generateImage(config: GenerationConfig) {
     const startTime = Date.now();
     
+    // Préparer les parts
+    const parts: any[] = [];
+
+    // Ajouter les images de référence d'abord si présentes
+    if (config.referenceImages && config.referenceImages.length > 0) {
+      for (const imageUrl of config.referenceImages) {
+        const base64Data = await this.imageToBase64(imageUrl);
+        const mimeType = imageUrl.toLowerCase().includes('png') ? 'image/png' : 'image/jpeg';
+        
+        parts.push({
+          inlineData: {
+            mimeType,
+            data: base64Data
+          }
+        });
+      }
+    }
+
+    // Ajouter le texte du prompt
+    parts.push({
+      text: config.prompt
+    });
+
     // Préparer le body pour l'API Nano Banana
     const requestBody: any = {
       contents: [
         {
-          parts: [
-            {
-              text: config.prompt
-            }
-          ]
+          parts
         }
       ],
       generationConfig: {
@@ -61,21 +80,6 @@ export class GeminiService {
         }
       }
     };
-
-    // Ajouter les images de référence si présentes
-    if (config.referenceImages && config.referenceImages.length > 0) {
-      for (const imageUrl of config.referenceImages) {
-        const base64Data = await this.imageToBase64(imageUrl);
-        const mimeType = imageUrl.toLowerCase().includes('png') ? 'image/png' : 'image/jpeg';
-        
-        requestBody.contents[0].parts.push({
-          inlineData: {
-            mimeType,
-            data: base64Data
-          }
-        });
-      }
-    }
 
     try {
       // Appel à l'API Nano Banana

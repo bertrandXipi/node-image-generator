@@ -9,7 +9,7 @@ import RelightingNode from './RelightingNode';
 import PromptEnhancerNode from './PromptEnhancerNode';
 import TextNode from './TextNode';
 import AssistantNode from './AssistantNode';
-import ImageLightbox from '../ImageLightbox';
+import MediaNode from './MediaNode';
 import './CustomNode.css';
 
 const nodeComponents: Record<NodeType, React.ComponentType<any>> = {
@@ -25,11 +25,11 @@ const nodeComponents: Record<NodeType, React.ComponentType<any>> = {
   [NodeType.BATCH_PROCESSOR]: () => <div>Batch (Coming Soon)</div>,
   [NodeType.CHARACTER_REFERENCE]: () => <div>Character (Coming Soon)</div>,
   [NodeType.TEXT_NODE]: TextNode,
-  [NodeType.ASSISTANT]: AssistantNode
+  [NodeType.ASSISTANT]: AssistantNode,
+  [NodeType.MEDIA]: MediaNode
 };
 
 function CustomNode({ data, selected }: NodeProps<BaseNodeData>) {
-  const [showLightbox, setShowLightbox] = useState(false);
   const NodeComponent = nodeComponents[data.type];
 
   // Handles spéciaux pour Image Generator
@@ -84,26 +84,8 @@ function CustomNode({ data, selected }: NodeProps<BaseNodeData>) {
           <NodeComponent data={data} />
         </div>
 
-        {data.outputs && data.outputs.length > 0 && (
-          <div className="node-preview">
-            <img 
-              src={data.outputs[0].thumbnail} 
-              alt="Preview" 
-              onClick={() => setShowLightbox(true)}
-              title="Cliquer pour agrandir"
-            />
-          </div>
-        )}
-
         <Handle type="source" position={Position.Right} />
       </div>
-
-      {showLightbox && data.outputs && data.outputs.length > 0 && (
-        <ImageLightbox 
-          imageUrl={data.outputs[0].url} 
-          onClose={() => setShowLightbox(false)} 
-        />
-      )}
     </>
   );
 }
