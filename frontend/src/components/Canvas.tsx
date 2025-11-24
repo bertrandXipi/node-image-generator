@@ -95,6 +95,16 @@ export default function Canvas() {
       return; // Rejeter la connexion
     }
 
+    // Empêcher un node media de se connecter au handle text-input du Image Generator
+    if (
+      sourceNode?.data.type === 'media' &&
+      targetNode?.data.type === 'text-to-image' &&
+      connection.targetHandle === 'text-input'
+    ) {
+      console.log('Connection rejected: media cannot connect to text-input');
+      return; // Rejeter la connexion
+    }
+
     // Accepter toutes les autres connexions
     console.log('Connection accepted');
     onConnect(connection);

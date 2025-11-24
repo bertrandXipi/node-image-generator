@@ -1,10 +1,9 @@
 import { Router } from 'express';
-import { GoogleGenerativeAI } from '@google/generative-ai';
-
-const genAI = new GoogleGenerativeAI(process.env.GOOGLE_API_KEY || '');
-const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
+import axios from 'axios';
 
 export const assistantRouter = Router();
+
+const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3-pro-preview:generateContent';
 
 assistantRouter.post('/', async (req, res) => {
   try {
@@ -17,27 +16,54 @@ assistantRouter.post('/', async (req, res) => {
       });
     }
 
-    // Construire l'historique de conversation
-    const chat = model.startChat({
-      history: history || [],
-      generationConfig: {
-        maxOutputTokens: 1000,
-        temperature: 0.7,
-      },
+    // Récupérer l'API key au moment de l'exécution
+    const GEMINI_API_KEY = process.env.GOOGLE_API_KEY;
+
+    if (!GEMINI_API_KEY) {
+      console.error('GOOGLE_API_KEY is not configured');
+      return res.status(500).json({
+        success: false,
+        error: 'API Key is not configured'
+      });
+    }
+
+    // Construire l'historique de conversation au bon format
+    const contents = [];
+
+    // Ajouter l'historique
+    if (history && history.length > 0) {
+      for (const msg of history) {
+        contents.push({
+          role: msg.role === 'assistant' ? 'model' : 'user',
+          parts: [{ text: msg.content }]
+        });
+      }
+    }
+
+    // Ajouter le message actuel
+    contents.push({
+      role: 'user',
+      parts: [{ text: message }]
     });
 
-    const result = await chat.sendMessage(message);
-    const response = result.response.text();
+    // Appel à l'API Gemini
+    const response = await axios.post(
+      `${GEMINI_API_URL}?key=${GEMINI_API_KEY}`,
+      { contents },
+      { headers: { 'Content-Type': 'application/json' } }
+    );
+
+    const aiResponse = response.data.candidates[0].content.parts[0].text;
 
     res.json({
       success: true,
-      response
+      response: aiResponse
     });
   } catch (error: any) {
-    console.error('Assistant error:', error);
+    console.error('Assistant error:', error.response?.data || error.message);
     res.status(500).json({
       success: false,
-      error: error.message || 'Assistant request failed'
+      error: error.response?.data?.error?.message || error.message || 'Assistant request failed'
     });
   }
 });
