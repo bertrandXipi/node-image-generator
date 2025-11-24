@@ -1,0 +1,190 @@
+.workspace-manager {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 10;
+}
+
+.workspace-toggle {
+  padding: 0.4rem 0.75rem;
+  background: #2a2a2a;
+  border: 1px solid #333;
+  border-radius: 4px;
+  color: #ccc;
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: all 0.15s;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+
+.workspace-toggle:hover {
+  background: #333;
+  border-color: #667eea;
+}
+
+.workspace-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  margin-top: 0.5rem;
+  width: 300px;
+  background: #1a1a1a;
+  border: 1px solid #333;
+  border-radius: 6px;
+  padding: 0.75rem;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.workspace-current {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  background: rgba(102, 126, 234, 0.1);
+  border: 1px solid rgba(102, 126, 234, 0.3);
+  border-radius: 4px;
+}
+
+.workspace-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  flex: 1;
+}
+
+.workspace-info strong {
+  color: #667eea;
+  font-size: 0.9rem;
+}
+
+.workspace-info span {
+  color: #888;
+  font-size: 0.7rem;
+}
+
+.save-btn {
+  padding: 0.4rem 0.75rem;
+  background: #10b981;
+  border: none;
+  border-radius: 4px;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.save-btn:hover {
+  background: #059669;
+  transform: scale(1.1);
+}
+
+.workspace-divider {
+  height: 1px;
+  background: #333;
+}
+
+.workspace-new {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.workspace-new input {
+  flex: 1;
+  padding: 0.4rem 0.75rem;
+  background: #0a0a0a;
+  border: 1px solid #333;
+  border-radius: 4px;
+  color: #fff;
+  font-size: 0.75rem;
+}
+
+.workspace-new input:focus {
+  outline: none;
+  border-color: #667eea;
+}
+
+.workspace-new button {
+  padding: 0.4rem 0.75rem;
+  background: #667eea;
+  border: none;
+  border-radius: 4px;
+  color: white;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.workspace-new button:hover:not(:disabled) {
+  background: #764ba2;
+}
+
+.workspace-new button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.workspace-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.workspace-empty {
+  text-align: center;
+  color: #666;
+  font-size: 0.75rem;
+  padding: 1rem;
+}
+
+.workspace-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.workspace-item.active .workspace-load {
+  background: #2a2a2a;
+  border-color: #667eea;
+  color: #667eea;
+}
+
+.workspace-load {
+  flex: 1;
+  padding: 0.5rem 0.75rem;
+  background: #0a0a0a;
+  border: 1px solid #333;
+  border-radius: 4px;
+  color: #ccc;
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: all 0.15s;
+  text-align: left;
+}
+
+.workspace-load:hover {
+  background: #2a2a2a;
+  border-color: #667eea;
+}
+
+.workspace-delete {
+  padding: 0.4rem 0.6rem;
+  background: #dc2626;
+  border: none;
+  border-radius: 4px;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.workspace-delete:hover {
+  background: #b91c1c;
+  transform: scale(1.1);
+}

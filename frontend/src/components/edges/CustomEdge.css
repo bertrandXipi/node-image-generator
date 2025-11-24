@@ -1,0 +1,51 @@
+.custom-edge {
+  stroke: #22c55e;
+  stroke-width: 2;
+  fill: none;
+  cursor: pointer;
+  transition: stroke 0.2s;
+}
+
+.custom-edge:hover {
+  stroke: #16a34a;
+  stroke-width: 2.5;
+}
+
+.custom-edge.selected {
+  stroke: #4ade80;
+  stroke-width: 3;
+}
+
+.edge-delete-button {
+  cursor: pointer;
+  pointer-events: auto;
+  opacity: 0;
+  transition: opacity 0.15s ease-in-out;
+}
+
+.edge-delete-button.visible {
+  opacity: 1;
+}
+
+.delete-circle {
+  fill: #22c55e;
+  stroke: #0a0a0a;
+  stroke-width: 2;
+  transition: all 0.15s;
+}
+
+.edge-delete-button:hover .delete-circle {
+  fill: #16a34a;
+  filter: drop-shadow(0 0 4px rgba(34, 197, 94, 0.6));
+}
+
+.delete-icon {
+  fill: white;
+  font-size: 16px;
+  font-weight: bold;
+  text-anchor: middle;
+  dominant-baseline: middle;
+  cursor: pointer;
+  pointer-events: auto;
+  user-select: none;
+}
