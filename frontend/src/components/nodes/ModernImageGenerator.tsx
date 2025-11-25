@@ -105,7 +105,17 @@ export default function ModernImageGenerator({ data }: Props) {
 
   const duplicateNodeWithConnections = (sourceNodeId: string, offset: number) => {
     const sourceNode = nodes.find(n => n.id === sourceNodeId);
-    if (!sourceNode) return null;
+    if (!sourceNode) {
+      console.error('❌ Source node not found:', sourceNodeId);
+      return null;
+    }
+
+    console.log('📋 Duplication du node:', {
+      sourceId: sourceNodeId,
+      sourceType: sourceNode.type,
+      sourceDataType: sourceNode.data.type,
+      targetDataType: data.type
+    });
 
     // Créer un nouvel ID unique pour le node dupliqué avec timestamp
     const timestamp = Date.now();
@@ -125,9 +135,17 @@ export default function ModernImageGenerator({ data }: Props) {
         ...sourceNode.data,
         id: newNodeId,
         type: data.type, // Forcer le type de data aussi (text-to-image)
+        label: 'Image Generator', // Forcer le label correct
         outputs: [] // Réinitialiser les outputs
       }
     };
+
+    console.log('✅ Node dupliqué créé:', {
+      newId: newNodeId,
+      newType: newNode.type,
+      newDataType: newNode.data.type,
+      newLabel: newNode.data.label
+    });
 
     // Dupliquer les edges connectées à ce node avec IDs uniques
     const newEdges = edges
