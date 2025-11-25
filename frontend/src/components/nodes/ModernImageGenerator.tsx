@@ -29,11 +29,19 @@ export default function ModernImageGenerator({ data }: Props) {
     const tempData = localStorage.getItem('temp-node-data');
     if (tempData) {
       try {
-        const { prompt: savedPrompt, aspectRatio: savedAspectRatio, resolution: savedResolution } = JSON.parse(tempData);
-        console.log('📥 Chargement des données pour recréation:', { savedPrompt, savedAspectRatio, savedResolution });
+        const { prompt: savedPrompt, aspectRatio: savedAspectRatio, resolution: savedResolution, imageUrl: savedImageUrl } = JSON.parse(tempData);
+        console.log('📥 Chargement des données pour recréation:', { savedPrompt, savedAspectRatio, savedResolution, savedImageUrl });
         if (savedPrompt) setPrompt(savedPrompt);
         if (savedAspectRatio) setAspectRatio(savedAspectRatio);
         if (savedResolution) setResolution(savedResolution);
+        
+        // Afficher l'image en fond si elle existe
+        if (savedImageUrl) {
+          updateNodeData(data.id, { 
+            outputs: [{ url: savedImageUrl, metadata: {} }] 
+          });
+        }
+        
         localStorage.removeItem('temp-node-data');
       } catch (e) {
         console.error('Error loading temp node data:', e);

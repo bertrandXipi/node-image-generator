@@ -106,13 +106,14 @@ export default function ImageGallery() {
 
   const handleRecreate = (image: ArchivedImage) => {
     console.log('🔄 handleRecreate appelé pour image:', image.id);
-    console.log('Image data:', { prompt: image.prompt, aspectRatio: image.aspectRatio, resolution: image.resolution });
+    console.log('Image data:', { prompt: image.prompt, aspectRatio: image.aspectRatio, resolution: image.resolution, url: image.url });
     
     // Récupérer les metadata de l'image
     const metadata = image.prompt ? {
       prompt: image.prompt,
       aspectRatio: image.aspectRatio,
-      resolution: image.resolution
+      resolution: image.resolution,
+      imageUrl: image.url
     } : null;
 
     if (!metadata || !metadata.prompt) {

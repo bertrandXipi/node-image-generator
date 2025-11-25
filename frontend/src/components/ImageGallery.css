@@ -146,9 +146,10 @@
   overflow-y: auto;
   padding: 1.5rem;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
   gap: 1.5rem;
   align-content: start;
+  max-height: calc(85vh - 180px);
 }
 
 .gallery-grid::-webkit-scrollbar {
@@ -199,37 +200,37 @@
   transition: all 0.2s;
   display: flex;
   flex-direction: column;
+  height: fit-content;
 }
 
 .gallery-item:hover {
   border-color: #667eea;
-  transform: translateY(-4px);
-  box-shadow: 0 8px 24px rgba(102, 126, 234, 0.2);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
 }
 
 .gallery-item img {
   width: 100%;
-  height: 200px;
+  height: 250px;
   object-fit: cover;
   cursor: pointer;
-  transition: transform 0.2s;
-}
-
-.gallery-item img:hover {
-  transform: scale(1.05);
+  display: block;
+  background: #1a1a1a;
 }
 
 .gallery-item-info {
-  padding: 1rem;
+  padding: 0.75rem;
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  flex: 1;
+  min-height: 0;
+  background: #2a2a2a;
 }
 
 .gallery-item-meta {
   display: flex;
   gap: 0.5rem;
+  flex-shrink: 0;
 }
 
 .meta-badge {
@@ -240,18 +241,29 @@
   font-size: 0.7rem;
   color: #667eea;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .gallery-item-prompt {
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   color: #ccc;
   line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  flex-shrink: 1;
+  word-break: break-word;
+  background: #2a2a2a;
+  padding: 0.25rem 0;
 }
 
 .gallery-item-date {
   font-size: 0.7rem;
   color: #666;
-  margin-top: auto;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .gallery-item-actions {
@@ -260,6 +272,7 @@
   padding: 0.75rem;
   border-top: 1px solid #333;
   background: #1a1a1a;
+  flex-shrink: 0;
 }
 
 .gallery-item-actions button {
@@ -274,6 +287,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  min-width: 0;
 }
 
 .gallery-item-actions button svg {

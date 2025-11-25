@@ -61,11 +61,11 @@ export default function Canvas() {
   // Écouter l'événement de création de node depuis l'archive
   useEffect(() => {
     const handleCreateNodeWithPrompt = (event: CustomEvent) => {
-      const { prompt, aspectRatio, resolution } = event.detail;
-      console.log('🔄 Recréation d\'un node avec prompt:', { prompt, aspectRatio, resolution });
+      const { prompt, aspectRatio, resolution, imageUrl } = event.detail;
+      console.log('🔄 Recréation d\'un node avec prompt:', { prompt, aspectRatio, resolution, imageUrl });
 
       // Créer un nouveau node et stocker les données initiales dans localStorage temporairement
-      const tempData = { prompt, aspectRatio, resolution };
+      const tempData = { prompt, aspectRatio, resolution, imageUrl };
       localStorage.setItem('temp-node-data', JSON.stringify(tempData));
       
       // Créer le node
