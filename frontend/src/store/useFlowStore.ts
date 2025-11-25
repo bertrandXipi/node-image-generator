@@ -90,7 +90,8 @@ export const useFlowStore = create<FlowState>((set, get) => ({
       'image-to-image': 'Image to Image',
       'text-node': 'Texte',
       'assistant': 'Assistant',
-      'media': 'Média'
+      'media': 'Média',
+      'text-iterator': 'Text Iterator'
     };
 
     // Convertir type en string si nécessaire

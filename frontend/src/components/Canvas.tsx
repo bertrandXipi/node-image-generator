@@ -32,6 +32,7 @@ export default function Canvas() {
   const [showGallery, setShowGallery] = useState(false);
   const viewport = useViewport();
   const lastSaveRef = useRef<string>('');
+  const [connectionInProgress, setConnectionInProgress] = useState<{ nodeId: string; handleType: string; handleId?: string } | null>(null);
 
   const onDragOver = useCallback((event: React.DragEvent) => {
     event.preventDefault();
@@ -182,6 +183,112 @@ export default function Canvas() {
     onConnect(connection);
   }, [nodes, onConnect]);
 
+  const handleConnectStart = useCallback((_: any, params: any) => {
+    setConnectionInProgress({
+      nodeId: params.nodeId,
+      handleType: params.handleType,
+      handleId: params.handleId
+    });
+  }, []);
+
+  const handleConnectEnd = useCallback((event: any) => {
+    if (!connectionInProgress) return;
+
+    const sourceNode = nodes.find(n => n.id === connectionInProgress.nodeId);
+    
+    // Vérifier si c'est un Text Iterator
+    if (sourceNode?.data.type === NodeType.TEXT_ITERATOR && connectionInProgress.handleType === 'source') {
+      const splitTexts = sourceNode.data.outputs || [];
+      
+      if (splitTexts.length > 0) {
+        // Récupérer la position de la souris dans le canvas
+        const reactFlowBounds = event.target.closest('.react-flow');
+        if (!reactFlowBounds) return;
+        
+        const rect = reactFlowBounds.getBoundingClientRect();
+        const mouseX = event.clientX - rect.left;
+        const mouseY = event.clientY - rect.top;
+        
+        // Convertir en coordonnées du canvas
+        const canvasX = (mouseX - viewport.x) / viewport.zoom;
+        const canvasY = (mouseY - viewport.y) / viewport.zoom;
+        
+        const { addNode, updateNodeData } = useFlowStore.getState();
+        
+        // Déterminer le type de node à créer selon le handle
+        const isImageOutput = connectionInProgress.handleId === 'image-output';
+        const nodeType = isImageOutput ? NodeType.TEXT_TO_IMAGE : NodeType.TEXT_NODE;
+        
+        // Créer les nodes
+        splitTexts.forEach((_, index) => {
+          const offsetY = (index - (splitTexts.length - 1) / 2) * 180;
+          const position = {
+            x: canvasX,
+            y: canvasY + offsetY
+          };
+          
+          addNode(nodeType, position);
+        });
+        
+        // Attendre que les nodes soient créés puis les remplir et connecter
+        setTimeout(() => {
+          const allNodes = useFlowStore.getState().nodes;
+          const newNodes = allNodes.slice(-splitTexts.length);
+          
+          newNodes.forEach((node, index) => {
+            const splitOutput = splitTexts[index];
+            const text = splitOutput.url;
+            
+            if (isImageOutput) {
+              // Pour Image Generator: mettre le texte comme prompt initial
+              updateNodeData(node.id, {
+                outputs: [{
+                  id: `prompt-${index}`,
+                  url: text,
+                  thumbnail: text,
+                  timestamp: Date.now(),
+                  metadata: {
+                    prompt: text,
+                    resolution: '1K' as const,
+                    aspectRatio: '1:1' as const,
+                    generationTime: 0,
+                    modelVersion: 'text-to-image'
+                  }
+                }]
+              });
+            } else {
+              // Pour Text Node: remplir avec le texte
+              updateNodeData(node.id, {
+                outputs: [{
+                  id: `text-${index}`,
+                  url: text,
+                  thumbnail: text,
+                  timestamp: Date.now(),
+                  metadata: {
+                    resolution: '1K' as const,
+                    aspectRatio: '1:1' as const,
+                    generationTime: 0,
+                    modelVersion: 'text-node'
+                  }
+                }]
+              });
+            }
+            
+            // Créer la connexion
+            onConnect({
+              source: connectionInProgress.nodeId,
+              target: node.id,
+              sourceHandle: connectionInProgress.handleId || null,
+              targetHandle: 'text-input'
+            });
+          });
+        }, 100);
+      }
+    }
+    
+    setConnectionInProgress(null);
+  }, [connectionInProgress, nodes, viewport, onConnect]);
+
   return (
     <div className="canvas-container">
       <ReactFlow
@@ -190,6 +297,8 @@ export default function Canvas() {
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onConnect={handleConnect}
+        onConnectStart={handleConnectStart}
+        onConnectEnd={handleConnectEnd}
         onDragOver={onDragOver}
         onDrop={onDrop}
         nodeTypes={nodeTypes}

@@ -8,8 +8,19 @@ interface Props {
 }
 
 export default function TextNode({ data }: Props) {
-  const [text, setText] = useState('');
+  // Initialiser avec le texte existant dans les outputs (si présent)
+  const initialText = data.outputs && data.outputs.length > 0 ? data.outputs[0].url : '';
+  const [text, setText] = useState(initialText);
   const updateNodeData = useFlowStore(state => state.updateNodeData);
+  const [isInitialized, setIsInitialized] = useState(false);
+
+  // Synchroniser le state avec les outputs au montage
+  useEffect(() => {
+    if (!isInitialized && data.outputs && data.outputs.length > 0) {
+      setText(data.outputs[0].url);
+      setIsInitialized(true);
+    }
+  }, [data.outputs, isInitialized]);
 
   useEffect(() => {
     // Mettre à jour le node avec le texte

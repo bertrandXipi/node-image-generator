@@ -17,7 +17,8 @@ export enum NodeType {
   CHARACTER_REFERENCE = 'character-reference',
   TEXT_NODE = 'text-node',
   ASSISTANT = 'assistant',
-  MEDIA = 'media'
+  MEDIA = 'media',
+  TEXT_ITERATOR = 'text-iterator'
 }
 
 export interface BaseNodeData {

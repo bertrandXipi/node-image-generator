@@ -61,6 +61,13 @@ export default function ModernImageGenerator({ data }: Props) {
     }
   }, []);
 
+  // Initialiser le prompt depuis les outputs si présent (pour Text Iterator)
+  useEffect(() => {
+    if (data.outputs && data.outputs.length > 0 && data.outputs[0].metadata?.prompt && !prompt) {
+      setPrompt(data.outputs[0].metadata.prompt);
+    }
+  }, [data.outputs, prompt]);
+
   const getConnectedText = () => {
     const connectedEdges = edges.filter(e => e.target === data.id && e.targetHandle === 'text-input');
     const connectedNodeIds = connectedEdges.map(e => e.source);
