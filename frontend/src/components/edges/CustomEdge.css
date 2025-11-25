@@ -1,19 +1,51 @@
 .custom-edge {
-  stroke: #22c55e;
+  stroke: #667eea;
   stroke-width: 2;
   fill: none;
   cursor: pointer;
-  transition: stroke 0.2s;
+  transition: stroke 0.2s, stroke-width 0.2s;
 }
 
-.custom-edge:hover {
-  stroke: #16a34a;
+/* Edge texte (rose) */
+.custom-edge.text-edge {
+  stroke: #ec4899;
+}
+
+.custom-edge.text-edge:hover {
+  stroke: #db2777;
   stroke-width: 2.5;
 }
 
-.custom-edge.selected {
-  stroke: #4ade80;
+.custom-edge.text-edge.selected {
+  stroke: #f472b6;
   stroke-width: 3;
+}
+
+/* Edge image (vert) */
+.custom-edge.image-edge {
+  stroke: #10b981;
+}
+
+.custom-edge.image-edge:hover {
+  stroke: #059669;
+  stroke-width: 2.5;
+}
+
+.custom-edge.image-edge.selected {
+  stroke: #34d399;
+  stroke-width: 3;
+}
+
+/* Animation pointillés pendant la connexion */
+.react-flow__edge-path.react-flow__edge-updating {
+  stroke-dasharray: 8, 8;
+  animation: dashAnimation 0.5s linear infinite;
+}
+
+@keyframes dashAnimation {
+  to {
+    stroke-dashoffset: -16;
+  }
 }
 
 .edge-delete-button {
@@ -28,15 +60,35 @@
 }
 
 .delete-circle {
-  fill: #22c55e;
+  fill: #667eea;
   stroke: #0a0a0a;
   stroke-width: 2;
   transition: all 0.15s;
 }
 
 .edge-delete-button:hover .delete-circle {
-  fill: #16a34a;
-  filter: drop-shadow(0 0 4px rgba(34, 197, 94, 0.6));
+  fill: #5568d3;
+  filter: drop-shadow(0 0 4px rgba(102, 126, 234, 0.6));
+}
+
+/* Bouton delete pour edge texte */
+.edge-delete-button.text-button .delete-circle {
+  fill: #ec4899;
+}
+
+.edge-delete-button.text-button:hover .delete-circle {
+  fill: #db2777;
+  filter: drop-shadow(0 0 4px rgba(236, 72, 153, 0.6));
+}
+
+/* Bouton delete pour edge image */
+.edge-delete-button.image-button .delete-circle {
+  fill: #10b981;
+}
+
+.edge-delete-button.image-button:hover .delete-circle {
+  fill: #059669;
+  filter: drop-shadow(0 0 4px rgba(16, 185, 129, 0.6));
 }
 
 .delete-icon {

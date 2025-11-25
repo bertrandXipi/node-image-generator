@@ -10,8 +10,8 @@ export default function CustomEdge({
   targetY,
   sourcePosition,
   targetPosition,
-  selected,
-  data
+  sourceHandleId,
+  selected
 }: EdgeProps) {
   const [isHovered, setIsHovered] = useState(false);
   const { deleteElements } = useReactFlow();
@@ -30,17 +30,27 @@ export default function CustomEdge({
     deleteElements({ edges: [{ id }] });
   };
 
+  // Déterminer le type de handle (text ou image)
+  const isTextHandle = sourceHandleId === 'text-output' || !sourceHandleId?.includes('image');
+  const isImageHandle = sourceHandleId === 'image-output' || sourceHandleId?.includes('image');
+  
+  // Définir les classes CSS selon le type
+  let edgeClass = 'custom-edge';
+  if (isTextHandle) edgeClass += ' text-edge';
+  if (isImageHandle) edgeClass += ' image-edge';
+  if (selected) edgeClass += ' selected';
+
   return (
     <>
       <path
         id={id}
-        className={`custom-edge ${selected ? 'selected' : ''}`}
+        className={edgeClass}
         d={edgePath}
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
       />
       <g
-        className={`edge-delete-button ${isHovered ? 'visible' : ''}`}
+        className={`edge-delete-button ${isHovered ? 'visible' : ''} ${isTextHandle ? 'text-button' : ''} ${isImageHandle ? 'image-button' : ''}`}
         transform={`translate(${labelX}, ${labelY})`}
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}

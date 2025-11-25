@@ -310,6 +310,7 @@ export default function Canvas() {
         selectionOnDrag
         panOnDrag={[1, 2]}
         multiSelectionKeyCode="Shift"
+        selectionMode="partial"
       >
         <Background color="#333" gap={16} />
         <Controls />
