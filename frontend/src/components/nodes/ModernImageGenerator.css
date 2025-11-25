@@ -180,6 +180,46 @@
   transform: none;
 }
 
+.generation-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  background: rgba(220, 38, 38, 0.1);
+  border: 1px solid rgba(220, 38, 38, 0.3);
+  border-radius: 6px;
+  margin-bottom: 0.75rem;
+}
+
+.error-message {
+  flex: 1;
+  color: #ef4444;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.error-close {
+  background: transparent;
+  border: none;
+  color: #ef4444;
+  font-size: 1.2rem;
+  cursor: pointer;
+  padding: 0;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+
+.error-close:hover {
+  background: rgba(220, 38, 38, 0.2);
+}
+
 .connected-indicators {
   display: flex;
   flex-direction: column;

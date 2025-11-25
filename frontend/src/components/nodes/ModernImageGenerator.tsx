@@ -19,6 +19,7 @@ export default function ModernImageGenerator({ data }: Props) {
   const [numGenerations, setNumGenerations] = useState(1);
   const [isGenerating, setIsGenerating] = useState(false);
   const [referenceImage, setReferenceImage] = useState('');
+  const [error, setError] = useState<string | null>(null);
   const updateNodeData = useFlowStore(state => state.updateNodeData);
   const nodes = useFlowStore(state => state.nodes);
   const edges = useFlowStore(state => state.edges);
@@ -164,6 +165,7 @@ export default function ModernImageGenerator({ data }: Props) {
     if (!effectivePrompt.trim()) return;
 
     setIsGenerating(true);
+    setError(null); // Réinitialiser l'erreur
     try {
       const referenceImages: string[] = [];
       // Ajouter toutes les images connectées
@@ -219,6 +221,8 @@ export default function ModernImageGenerator({ data }: Props) {
               currentWorkspace,
               nodeToGenerate
             ).then(result => {
+              console.log(`📥 Réponse API pour ${nodeToGenerate}:`, result);
+              
               if (result.success && result.images) {
                 console.log(`✅ Génération ${index + 1}/${nodesToGenerate.length} terminée pour ${nodeToGenerate}`);
                 updateNodeData(nodeToGenerate, { outputs: result.images });
@@ -231,9 +235,19 @@ export default function ModernImageGenerator({ data }: Props) {
 
                 // Sauvegarder après chaque génération
                 flowStore.getState().saveWorkspace(currentWorkspace);
+              } else {
+                // Erreur de génération
+                const errorMsg = result.error || 'Génération échouée';
+                console.error(`❌ Erreur API pour ${nodeToGenerate}:`, errorMsg);
+                if (nodeToGenerate === data.id) {
+                  setError(errorMsg);
+                }
               }
             }).catch(error => {
               console.error(`❌ Génération ${index + 1}/${nodesToGenerate.length} échouée pour ${nodeToGenerate}:`, error);
+              if (nodeToGenerate === data.id) {
+                setError(error.message || 'Erreur réseau');
+              }
             });
           }, index * 500); // 500ms de délai entre chaque génération
         });
@@ -258,6 +272,8 @@ export default function ModernImageGenerator({ data }: Props) {
           data.id
         );
 
+        console.log('📥 Réponse API:', result);
+        
         if (result.success && result.images) {
           updateNodeData(data.id, { outputs: result.images });
           
@@ -270,13 +286,18 @@ export default function ModernImageGenerator({ data }: Props) {
               archiveImage(img, data.type);
             });
           });
+        } else {
+          // Erreur de génération
+          const errorMsg = result.error || 'Génération échouée';
+          console.error('❌ Erreur API:', errorMsg);
+          setError(errorMsg);
         }
         
         setIsGenerating(false);
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Generation failed:', error);
-      alert('Erreur lors de la génération. Vérifiez la console.');
+      setError(error.message || 'Erreur réseau');
       setIsGenerating(false);
     }
   };
@@ -289,6 +310,13 @@ export default function ModernImageGenerator({ data }: Props) {
 
   return (
     <div className="modern-generator">
+      {error && (
+        <div className="generation-error">
+          <span className="error-message">⚠️ {error}</span>
+          <button className="error-close" onClick={() => setError(null)} title="Fermer">✕</button>
+        </div>
+      )}
+      
       {(connectedText || connectedImages.length > 0) && (
         <div className="connected-indicators">
           {connectedText && <div className="connected-indicator">📎 Texte connecté</div>}
