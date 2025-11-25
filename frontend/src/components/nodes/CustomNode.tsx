@@ -86,8 +86,9 @@ function CustomNode({ data, selected }: NodeProps<BaseNodeData>) {
           <NodeComponent data={data} />
         </div>
 
-        {/* Handle de sortie avec icône appropriée */}
+        {/* Handles de sortie */}
         {isTextNode ? (
+          // Text node: sortie texte uniquement
           <Handle 
             type="source" 
             position={Position.Right}
@@ -100,6 +101,7 @@ function CustomNode({ data, selected }: NodeProps<BaseNodeData>) {
             </div>
           </Handle>
         ) : isMediaNode ? (
+          // Media node: sortie image uniquement
           <Handle 
             type="source" 
             position={Position.Right}
@@ -114,7 +116,38 @@ function CustomNode({ data, selected }: NodeProps<BaseNodeData>) {
             </div>
           </Handle>
         ) : (
-          <Handle type="source" position={Position.Right} />
+          // Tous les autres nodes: 2 sorties (texte + image)
+          <>
+            <Handle 
+              type="source" 
+              position={Position.Right}
+              id="text-output"
+              className="custom-handle-wrapper"
+              style={{ top: '30%' }}
+            >
+              <div className="custom-handle">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M4 7V4h16v3M9 20h6M12 4v16"/>
+                </svg>
+              </div>
+            </Handle>
+            
+            <Handle 
+              type="source" 
+              position={Position.Right}
+              id="image-output"
+              className="custom-handle-wrapper"
+              style={{ top: '70%' }}
+            >
+              <div className="custom-handle">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                  <circle cx="8.5" cy="8.5" r="1.5"/>
+                  <polyline points="21 15 16 10 5 21"/>
+                </svg>
+              </div>
+            </Handle>
+          </>
         )}
       </div>
     </>
