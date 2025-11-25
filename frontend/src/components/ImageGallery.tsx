@@ -18,7 +18,7 @@ interface ArchivedImage {
 export default function ImageGallery() {
   const [isOpen, setIsOpen] = useState(false);
   const [images, setImages] = useState<ArchivedImage[]>([]);
-  const [selectedImage, setSelectedImage] = useState<string | null>(null);
+  const [selectedImageIndex, setSelectedImageIndex] = useState<number | null>(null);
   const [filter, setFilter] = useState<'all' | 'text-to-image' | 'image-to-image'>('all');
   const [loading, setLoading] = useState(false);
 
@@ -36,20 +36,30 @@ export default function ImageGallery() {
 
       if (response.success && response.images) {
         // Convertir les images de la base de données vers le format ArchivedImage
-        const formattedImages = response.images.map((img: any) => ({
-          id: img.id.toString(),
-          url: `/nano-images/${img.filename}`,
-          filename: img.filename,
-          localPath: img.local_path,
-          prompt: img.metadata ? JSON.parse(img.metadata).prompt : undefined,
-          resolution: img.metadata ? JSON.parse(img.metadata).resolution : '1024x1024',
-          aspectRatio: img.metadata ? JSON.parse(img.metadata).aspectRatio : '1:1',
-          timestamp: img.created_at,
-          nodeType: 'text-to-image' // TODO: stocker le type dans metadata
-        }));
+        const formattedImages = response.images.map((img: any) => {
+          let metadata = null;
+          try {
+            metadata = img.metadata ? (typeof img.metadata === 'string' ? JSON.parse(img.metadata) : img.metadata) : null;
+          } catch (e) {
+            console.error('Error parsing metadata for image:', img.id, e);
+          }
+
+          return {
+            id: img.id.toString(),
+            url: `/nano-images/${img.filename}`,
+            filename: img.filename,
+            localPath: img.local_path,
+            prompt: metadata?.prompt,
+            resolution: metadata?.resolution || '1024x1024',
+            aspectRatio: metadata?.aspectRatio || '1:1',
+            timestamp: img.created_at,
+            nodeType: metadata?.nodeType || 'text-to-image'
+          };
+        });
 
         setImages(formattedImages.sort((a, b) => b.timestamp - a.timestamp));
         console.log(`✅ ${formattedImages.length} images chargées depuis l'API`);
+        console.log('Exemple d\'image avec metadata:', formattedImages[0]);
       }
     } catch (error) {
       console.error('Error loading images from API:', error);
@@ -92,6 +102,35 @@ export default function ImageGallery() {
     a.href = image.url;
     a.download = `nano-banana-${image.id}.png`;
     a.click();
+  };
+
+  const handleRecreate = (image: ArchivedImage) => {
+    console.log('🔄 handleRecreate appelé pour image:', image.id);
+    console.log('Image data:', { prompt: image.prompt, aspectRatio: image.aspectRatio, resolution: image.resolution });
+    
+    // Récupérer les metadata de l'image
+    const metadata = image.prompt ? {
+      prompt: image.prompt,
+      aspectRatio: image.aspectRatio,
+      resolution: image.resolution
+    } : null;
+
+    if (!metadata || !metadata.prompt) {
+      console.error('❌ Prompt non disponible pour l\'image:', image);
+      alert('Impossible de récréer cette image : prompt non disponible');
+      return;
+    }
+
+    console.log('✅ Metadata préparée:', metadata);
+    
+    // Fermer la galerie
+    setIsOpen(false);
+
+    // Dispatch un événement custom pour créer un nouveau noeud avec le prompt
+    console.log('📤 Dispatch de l\'événement createImageNodeWithPrompt');
+    window.dispatchEvent(new CustomEvent('createImageNodeWithPrompt', {
+      detail: metadata
+    }));
   };
 
   const filteredImages = filter === 'all' 
@@ -150,12 +189,12 @@ export default function ImageGallery() {
                   <span>Les images générées seront automatiquement sauvegardées ici</span>
                 </div>
               ) : (
-                filteredImages.map(image => (
+                filteredImages.map((image, index) => (
                   <div key={image.id} className="gallery-item">
                     <img 
                       src={image.url} 
                       alt={image.prompt || 'Generated image'}
-                      onClick={() => setSelectedImage(image.url)}
+                      onClick={() => setSelectedImageIndex(index)}
                     />
                     <div className="gallery-item-info">
                       <div className="gallery-item-meta">
@@ -172,14 +211,31 @@ export default function ImageGallery() {
                       </div>
                     </div>
                     <div className="gallery-item-actions">
+                      <button
+                        onClick={() => handleRecreate(image)}
+                        title="Recréer avec ce prompt"
+                        className="recreate-btn"
+                      >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/>
+                        </svg>
+                      </button>
                       <button onClick={() => handleDownload(image)} title="Télécharger">
-                        ⬇️
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+                        </svg>
                       </button>
-                      <button onClick={() => setSelectedImage(image.url)} title="Voir en grand">
-                        🔍
+                      <button onClick={() => setSelectedImageIndex(index)} title="Voir en grand">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <circle cx="11" cy="11" r="8"/>
+                          <path d="m21 21-4.35-4.35"/>
+                        </svg>
                       </button>
-                      <button onClick={() => handleDelete(image.id)} title="Supprimer">
-                        🗑️
+                      <button onClick={() => handleDelete(image.id)} title="Supprimer" className="delete-btn">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <polyline points="3 6 5 6 21 6"/>
+                          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                        </svg>
                       </button>
                     </div>
                   </div>
@@ -190,10 +246,14 @@ export default function ImageGallery() {
         </div>
       )}
 
-      {selectedImage && (
+      {selectedImageIndex !== null && (
         <ImageLightbox 
-          imageUrl={selectedImage} 
-          onClose={() => setSelectedImage(null)} 
+          images={filteredImages.map(img => img.url)}
+          currentIndex={selectedImageIndex}
+          onClose={() => setSelectedImageIndex(null)}
+          onNavigate={(newIndex) => setSelectedImageIndex(newIndex)}
+          onRecreate={() => handleRecreate(filteredImages[selectedImageIndex])}
+          imageData={filteredImages[selectedImageIndex]}
         />
       )}
     </>

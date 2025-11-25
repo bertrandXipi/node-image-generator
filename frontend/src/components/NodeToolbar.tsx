@@ -9,7 +9,7 @@ interface Props {
 }
 
 export default function NodeToolbar({ nodeId, position }: Props) {
-  const { nodes, onNodesChange, addNode } = useFlowStore();
+  const { nodes, edges, onNodesChange, onEdgesChange, addNode } = useFlowStore();
   const { executeNode } = useNodeExecution();
   
   const node = nodes.find(n => n.id === nodeId);
@@ -41,10 +41,25 @@ export default function NodeToolbar({ nodeId, position }: Props) {
   };
 
   const handleDelete = () => {
+    // Supprimer le node
     onNodesChange([{
       type: 'remove',
       id: nodeId
     }]);
+    
+    // Supprimer les edges connectés à ce node
+    const edgesToRemove = edges.filter(edge =>
+      edge.source === nodeId || edge.target === nodeId
+    );
+    
+    if (edgesToRemove.length > 0) {
+      onEdgesChange(
+        edgesToRemove.map(edge => ({
+          type: 'remove',
+          id: edge.id
+        }))
+      );
+    }
   };
 
   return (

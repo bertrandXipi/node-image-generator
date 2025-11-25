@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, useRef } from 'react';
 import ReactFlow, { Background, Controls, MiniMap, useViewport } from 'reactflow';
+import { NodeType } from '@nano-banana/shared';
 import { useFlowStore } from '../store/useFlowStore';
 import { useHistoryStore } from '../store/useHistoryStore';
 import CustomNode from './nodes/CustomNode';
@@ -57,6 +58,24 @@ export default function Canvas() {
     }
   }, [nodes, edges, saveState]);
 
+  // Écouter l'événement de création de node depuis l'archive
+  useEffect(() => {
+    const handleCreateNodeWithPrompt = (event: CustomEvent) => {
+      const { prompt, aspectRatio, resolution } = event.detail;
+      console.log('🔄 Recréation d\'un node avec prompt:', { prompt, aspectRatio, resolution });
+
+      // Créer un nouveau node et stocker les données initiales dans localStorage temporairement
+      const tempData = { prompt, aspectRatio, resolution };
+      localStorage.setItem('temp-node-data', JSON.stringify(tempData));
+      
+      // Créer le node
+      useFlowStore.getState().addNode(NodeType.TEXT_TO_IMAGE);
+    };
+
+    window.addEventListener('createImageNodeWithPrompt', handleCreateNodeWithPrompt as EventListener);
+    return () => window.removeEventListener('createImageNodeWithPrompt', handleCreateNodeWithPrompt as EventListener);
+  }, []);
+
   // Gérer la suppression par clavier et undo/redo
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -102,12 +121,27 @@ export default function Canvas() {
   }, [selectedNodes, undo, redo]);
 
   const handleDeleteSelected = () => {
+    // Supprimer les nodes
     onNodesChange(
       selectedNodes.map(id => ({
         type: 'remove',
         id
       }))
     );
+    
+    // Supprimer les edges connectés aux nodes supprimés
+    const edgesToRemove = edges.filter(edge =>
+      selectedNodes.includes(edge.source) || selectedNodes.includes(edge.target)
+    );
+    
+    if (edgesToRemove.length > 0) {
+      onEdgesChange(
+        edgesToRemove.map(edge => ({
+          type: 'remove',
+          id: edge.id
+        }))
+      );
+    }
   };
 
 

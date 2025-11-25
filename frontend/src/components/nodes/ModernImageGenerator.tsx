@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { TextToImageData, AspectRatio, Resolution } from '@nano-banana/shared';
 import { useFlowStore } from '../../store/useFlowStore';
 import { useImageModal } from '../../store/useImageModal';
@@ -23,6 +23,23 @@ export default function ModernImageGenerator({ data }: Props) {
   const nodes = useFlowStore(state => state.nodes);
   const edges = useFlowStore(state => state.edges);
   const setImageUrl = useImageModal(state => state.setImageUrl);
+
+  // Charger les données temporaires si elles existent (pour la recréation depuis l'archive)
+  useEffect(() => {
+    const tempData = localStorage.getItem('temp-node-data');
+    if (tempData) {
+      try {
+        const { prompt: savedPrompt, aspectRatio: savedAspectRatio, resolution: savedResolution } = JSON.parse(tempData);
+        console.log('📥 Chargement des données pour recréation:', { savedPrompt, savedAspectRatio, savedResolution });
+        if (savedPrompt) setPrompt(savedPrompt);
+        if (savedAspectRatio) setAspectRatio(savedAspectRatio);
+        if (savedResolution) setResolution(savedResolution);
+        localStorage.removeItem('temp-node-data');
+      } catch (e) {
+        console.error('Error loading temp node data:', e);
+      }
+    }
+  }, []);
 
   const getConnectedText = () => {
     const connectedEdges = edges.filter(e => e.target === data.id && e.targetHandle === 'text-input');
@@ -69,8 +86,9 @@ export default function ModernImageGenerator({ data }: Props) {
     const sourceNode = nodes.find(n => n.id === sourceNodeId);
     if (!sourceNode) return null;
 
-    // Créer un nouvel ID pour le node dupliqué
-    const newNodeId = `${sourceNodeId}-gen-${offset}`;
+    // Créer un nouvel ID unique pour le node dupliqué avec timestamp
+    const timestamp = Date.now();
+    const newNodeId = `${sourceNodeId}-gen-${offset}-${timestamp}`;
     
     // Dupliquer le node avec un décalage vertical (en dessous)
     const newNode = {
@@ -86,12 +104,12 @@ export default function ModernImageGenerator({ data }: Props) {
       }
     };
 
-    // Dupliquer les edges connectées à ce node
+    // Dupliquer les edges connectées à ce node avec IDs uniques
     const newEdges = edges
       .filter(edge => edge.target === sourceNodeId || edge.source === sourceNodeId)
-      .map(edge => ({
+      .map((edge, idx) => ({
         ...edge,
-        id: `${edge.id}-gen-${offset}`,
+        id: `${edge.id}-gen-${offset}-${timestamp}-${idx}`,
         source: edge.source === sourceNodeId ? newNodeId : edge.source,
         target: edge.target === sourceNodeId ? newNodeId : edge.target
       }));
@@ -104,65 +122,70 @@ export default function ModernImageGenerator({ data }: Props) {
 
     setIsGenerating(true);
     try {
-      const referenceImages = [];
+      const referenceImages: string[] = [];
       if (connectedImageUrl) referenceImages.push(connectedImageUrl);
       if (referenceImage) referenceImages.push(referenceImage);
 
       // Si plusieurs générations, dupliquer le node et lancer les générations en parallèle
       if (numGenerations > 1) {
-        const generationPromises = [];
+        // Créer tous les nodes d'abord
+        const nodesToGenerate: string[] = [data.id];
         
-        for (let i = 0; i < numGenerations; i++) {
-          const nodeToGenerate = i === 0 ? data.id : `${data.id}-gen-${i}`;
-          
-          // Dupliquer le node pour les générations suivantes
-          if (i > 0) {
-            const duplication = duplicateNodeWithConnections(data.id, i);
-            if (duplication) {
-              // Ajouter le node et les edges dupliqués au store
-              useFlowStore.setState(state => ({
-                nodes: [...state.nodes, duplication.newNode],
-                edges: [...state.edges, ...duplication.newEdges]
-              }));
-            }
+        for (let i = 1; i < numGenerations; i++) {
+          const duplication = duplicateNodeWithConnections(data.id, i);
+          if (duplication) {
+            // Ajouter le node et les edges dupliqués au store
+            useFlowStore.setState(state => ({
+              nodes: [...state.nodes, duplication.newNode],
+              edges: [...state.edges, ...duplication.newEdges]
+            }));
+            nodesToGenerate.push(duplication.newNode.id);
           }
-
-          // Lancer la génération pour ce node
-          const currentWorkspace = localStorage.getItem('current-workspace') || 'default';
-          const generationPromise = generateImage(
-            {
-              nodeType: data.type,
-              params: {
-                prompt: effectivePrompt,
-                aspectRatio,
-                resolution,
-                numVariations: 1,
-                referenceImages: referenceImages.length > 0 ? referenceImages : undefined
-              }
-            },
-            currentWorkspace,
-            nodeToGenerate
-          ).then(result => {
-            if (result.success && result.images) {
-              updateNodeData(nodeToGenerate, { outputs: result.images });
-              
-              result.images.forEach(img => {
-                import('../../utils/imageArchive').then(({ archiveImage }) => {
-                  archiveImage(img, data.type);
-                });
-              });
-            }
-          });
-
-          generationPromises.push(generationPromise);
         }
 
-        // Attendre que toutes les générations soient terminées
-        await Promise.all(generationPromises);
-        
-        // Sauvegarder après toutes les générations
+        // Lancer les générations de manière asynchrone (sans bloquer)
         const currentWorkspace = localStorage.getItem('current-workspace') || 'default';
-        flowStore.getState().saveWorkspace(currentWorkspace);
+        
+        nodesToGenerate.forEach((nodeToGenerate, index) => {
+          // Délai de 500ms entre chaque génération pour ne pas surcharger l'API
+          setTimeout(() => {
+            console.log(`🚀 Lancement génération ${index + 1}/${nodesToGenerate.length} pour ${nodeToGenerate}`);
+            
+            generateImage(
+              {
+                nodeType: data.type,
+                params: {
+                  prompt: effectivePrompt,
+                  aspectRatio,
+                  resolution,
+                  numVariations: 1,
+                  referenceImages: referenceImages.length > 0 ? referenceImages : undefined
+                }
+              },
+              currentWorkspace,
+              nodeToGenerate
+            ).then(result => {
+              if (result.success && result.images) {
+                console.log(`✅ Génération ${index + 1}/${nodesToGenerate.length} terminée pour ${nodeToGenerate}`);
+                updateNodeData(nodeToGenerate, { outputs: result.images });
+
+                result.images.forEach(img => {
+                  import('../../utils/imageArchive').then(({ archiveImage }) => {
+                    archiveImage(img, data.type);
+                  });
+                });
+
+                // Sauvegarder après chaque génération
+                flowStore.getState().saveWorkspace(currentWorkspace);
+              }
+            }).catch(error => {
+              console.error(`❌ Génération ${index + 1}/${nodesToGenerate.length} échouée pour ${nodeToGenerate}:`, error);
+            });
+          }, index * 500); // 500ms de délai entre chaque génération
+        });
+
+        // Libérer l'UI immédiatement
+        setIsGenerating(false);
       } else {
         // Génération simple
         const currentWorkspace = localStorage.getItem('current-workspace') || 'default';
@@ -194,11 +217,12 @@ export default function ModernImageGenerator({ data }: Props) {
             });
           });
         }
+        
+        setIsGenerating(false);
       }
     } catch (error) {
       console.error('Generation failed:', error);
       alert('Erreur lors de la génération. Vérifiez la console.');
-    } finally {
       setIsGenerating(false);
     }
   };
