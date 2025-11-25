@@ -38,7 +38,18 @@ export default function ModernImageGenerator({ data }: Props) {
         // Afficher l'image en fond si elle existe
         if (savedImageUrl) {
           updateNodeData(data.id, { 
-            outputs: [{ url: savedImageUrl, metadata: {} }] 
+            outputs: [{ 
+              id: `recreated-${Date.now()}`,
+              url: savedImageUrl,
+              thumbnail: savedImageUrl,
+              timestamp: Date.now(),
+              metadata: {
+                resolution: savedResolution || '2K',
+                aspectRatio: savedAspectRatio || '1:1',
+                generationTime: 0,
+                modelVersion: 'recreated'
+              }
+            }] 
           });
         }
         
@@ -62,20 +73,22 @@ export default function ModernImageGenerator({ data }: Props) {
     return texts.join('\n\n');
   };
 
-  const getConnectedImage = () => {
+  const getConnectedImages = () => {
     const connectedEdges = edges.filter(e => e.target === data.id && e.targetHandle === 'image-input');
     const connectedNodeIds = connectedEdges.map(e => e.source);
     const connectedNodes = nodes.filter(n => connectedNodeIds.includes(n.id));
     
     const images = connectedNodes
       .filter(n => n.data.outputs && n.data.outputs.length > 0)
-      .map(n => n.data.outputs![0].url);
+      .flatMap(n => n.data.outputs!.map(output => output.url))
+      .filter(url => url);
     
-    return images.length > 0 ? images[0] : null;
+    // Limiter à 14 images (limite de l'API Gemini)
+    return images.slice(0, 14);
   };
 
   const connectedText = getConnectedText();
-  const connectedImageUrl = getConnectedImage();
+  const connectedImages = getConnectedImages();
   const effectivePrompt = [connectedText, prompt].filter(Boolean).join('\n\n');
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -131,8 +144,19 @@ export default function ModernImageGenerator({ data }: Props) {
     setIsGenerating(true);
     try {
       const referenceImages: string[] = [];
-      if (connectedImageUrl) referenceImages.push(connectedImageUrl);
-      if (referenceImage) referenceImages.push(referenceImage);
+      // Ajouter toutes les images connectées
+      if (connectedImages.length > 0) {
+        referenceImages.push(...connectedImages);
+      }
+      // Ajouter l'image uploadée si elle existe
+      if (referenceImage) {
+        referenceImages.push(referenceImage);
+      }
+      
+      // Limiter à 14 images maximum (limite de l'API)
+      const finalReferenceImages = referenceImages.slice(0, 14);
+      
+      console.log(`📸 Génération avec ${finalReferenceImages.length} image(s) de référence`);
 
       // Si plusieurs générations, dupliquer le node et lancer les générations en parallèle
       if (numGenerations > 1) {
@@ -167,7 +191,7 @@ export default function ModernImageGenerator({ data }: Props) {
                   aspectRatio,
                   resolution,
                   numVariations: 1,
-                  referenceImages: referenceImages.length > 0 ? referenceImages : undefined
+                  referenceImages: finalReferenceImages.length > 0 ? finalReferenceImages : undefined
                 }
               },
               currentWorkspace,
@@ -205,7 +229,7 @@ export default function ModernImageGenerator({ data }: Props) {
               aspectRatio,
               resolution,
               numVariations: 1,
-              referenceImages: referenceImages.length > 0 ? referenceImages : undefined
+              referenceImages: finalReferenceImages.length > 0 ? finalReferenceImages : undefined
             }
           },
           currentWorkspace,
@@ -243,10 +267,14 @@ export default function ModernImageGenerator({ data }: Props) {
 
   return (
     <div className="modern-generator">
-      {(connectedText || connectedImageUrl) && (
+      {(connectedText || connectedImages.length > 0) && (
         <div className="connected-indicators">
           {connectedText && <div className="connected-indicator">📎 Texte connecté</div>}
-          {connectedImageUrl && <div className="connected-indicator">🖼️ Image connectée</div>}
+          {connectedImages.length > 0 && (
+            <div className="connected-indicator">
+              🖼️ {connectedImages.length} image{connectedImages.length > 1 ? 's' : ''} connectée{connectedImages.length > 1 ? 's' : ''}
+            </div>
+          )}
         </div>
       )}
 
