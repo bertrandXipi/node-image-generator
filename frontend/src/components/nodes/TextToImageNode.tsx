@@ -47,15 +47,21 @@ export default function TextToImageNode({ data }: Props) {
     }, 500);
 
     try {
-      const result = await generateImage({
-        nodeType: data.type,
-        params: {
-          prompt: effectivePrompt,
-          aspectRatio,
-          resolution,
-          numVariations: 1
-        }
-      });
+      const currentWorkspace = localStorage.getItem('current-workspace') || 'default';
+
+      const result = await generateImage(
+        {
+          nodeType: data.type,
+          params: {
+            prompt: effectivePrompt,
+            aspectRatio,
+            resolution,
+            numVariations: 1
+          }
+        },
+        currentWorkspace,
+        data.id
+      );
 
       clearInterval(progressInterval);
       setProgress(100);

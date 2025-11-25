@@ -5,7 +5,7 @@ import { NodeType } from '@nano-banana/shared';
 
 export function useNodeExecution() {
   const [executingNodes, setExecutingNodes] = useState<Set<string>>(new Set());
-  const { nodes, updateNodeData } = useFlowStore();
+  const { nodes, updateNodeData, saveWorkspace } = useFlowStore();
 
   const executeNode = useCallback(async (nodeId: string) => {
     const node = nodes.find(n => n.id === nodeId);
@@ -17,10 +17,17 @@ export function useNodeExecution() {
       // Get params from node data
       const params = (node.data as any).params || {};
 
-      const result = await generateImage({
-        nodeType: node.data.type,
-        params
-      });
+      // Obtenir le workspace actuel
+      const currentWorkspace = localStorage.getItem('current-workspace') || 'default';
+
+      const result = await generateImage(
+        {
+          nodeType: node.data.type,
+          params
+        },
+        currentWorkspace,
+        nodeId
+      );
 
       if (result.success && result.images) {
         updateNodeData(nodeId, {
@@ -35,6 +42,12 @@ export function useNodeExecution() {
             }
           ]
         });
+
+        // Auto-save après la génération d'image
+        setTimeout(async () => {
+          await saveWorkspace(currentWorkspace);
+          console.log(`💾 Auto-save après génération d'image (workspace: ${currentWorkspace})`);
+        }, 1000);
       }
     } catch (error) {
       console.error(`Node ${nodeId} execution failed:`, error);
@@ -45,7 +58,7 @@ export function useNodeExecution() {
         return next;
       });
     }
-  }, [nodes, updateNodeData]);
+  }, [nodes, updateNodeData, saveWorkspace]);
 
   const executeAll = useCallback(async () => {
     // Execute nodes in topological order

@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useState } from 'react';
-import ReactFlow, { Background, Controls, MiniMap, useReactFlow, useViewport } from 'reactflow';
+import { useCallback, useEffect, useState, useRef } from 'react';
+import ReactFlow, { Background, Controls, MiniMap, useViewport } from 'reactflow';
 import { useFlowStore } from '../store/useFlowStore';
+import { useHistoryStore } from '../store/useHistoryStore';
 import CustomNode from './nodes/CustomNode';
 import CustomEdge from './edges/CustomEdge';
-import WorkspaceManager from './WorkspaceManager';
-import WorkflowTemplates from './WorkflowTemplates';
-import ExportPanel from './ExportPanel';
+import RightMenu from './RightMenu';
+import WorkspacePanel from './panels/WorkspacePanel';
+import TemplatesPanel from './panels/TemplatesPanel';
+import GalleryPanel from './panels/GalleryPanel';
 import ExecutionControls from './ExecutionControls';
 import NodeToolbar from './NodeToolbar';
 import MultiSelectionToolbar from './MultiSelectionToolbar';
@@ -21,9 +23,14 @@ const edgeTypes = {
 };
 
 export default function Canvas() {
-  const { nodes, edges, onNodesChange, onEdgesChange, onConnect, setViewport } = useFlowStore();
+  const { nodes, edges, onNodesChange, onEdgesChange, onConnect } = useFlowStore();
+  const { saveState, undo, redo } = useHistoryStore();
   const [selectedNodes, setSelectedNodes] = useState<string[]>([]);
+  const [showWorkspace, setShowWorkspace] = useState(false);
+  const [showTemplates, setShowTemplates] = useState(false);
+  const [showGallery, setShowGallery] = useState(false);
   const viewport = useViewport();
+  const lastSaveRef = useRef<string>('');
 
   const onDragOver = useCallback((event: React.DragEvent) => {
     event.preventDefault();
@@ -41,16 +48,50 @@ export default function Canvas() {
     setSelectedNodes(selected);
   }, [nodes]);
 
-  // Gérer la suppression par clavier
+  // Sauvegarder l'état dans l'historique quand il change
+  useEffect(() => {
+    const currentState = JSON.stringify({ nodes, edges });
+    if (currentState !== lastSaveRef.current) {
+      saveState(nodes, edges);
+      lastSaveRef.current = currentState;
+    }
+  }, [nodes, edges, saveState]);
+
+  // Gérer la suppression par clavier et undo/redo
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if ((event.key === 'Delete' || event.key === 'Backspace') && selectedNodes.length > 0) {
-        // Empêcher la suppression si on est dans un input
-        const target = event.target as HTMLElement;
-        if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') {
-          return;
+      // Empêcher les actions si on est dans un input
+      const target = event.target as HTMLElement;
+      const isInInput = target.tagName === 'INPUT' || target.tagName === 'TEXTAREA';
+
+      // Undo: Cmd+Z (Mac) ou Ctrl+Z (Windows)
+      if ((event.metaKey || event.ctrlKey) && event.key === 'z' && !event.shiftKey && !isInInput) {
+        event.preventDefault();
+        const previousState = undo();
+        if (previousState) {
+          useFlowStore.setState({
+            nodes: previousState.nodes,
+            edges: previousState.edges
+          });
         }
-        
+        return;
+      }
+
+      // Redo: Cmd+Shift+Z (Mac) ou Ctrl+Shift+Z (Windows)
+      if ((event.metaKey || event.ctrlKey) && event.key === 'z' && event.shiftKey && !isInInput) {
+        event.preventDefault();
+        const nextState = redo();
+        if (nextState) {
+          useFlowStore.setState({
+            nodes: nextState.nodes,
+            edges: nextState.edges
+          });
+        }
+        return;
+      }
+
+      // Suppression
+      if ((event.key === 'Delete' || event.key === 'Backspace') && selectedNodes.length > 0 && !isInInput) {
         event.preventDefault();
         handleDeleteSelected();
       }
@@ -58,7 +99,7 @@ export default function Canvas() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedNodes]);
+  }, [selectedNodes, undo, redo]);
 
   const handleDeleteSelected = () => {
     onNodesChange(
@@ -69,10 +110,7 @@ export default function Canvas() {
     );
   };
 
-  // Suivre le viewport pour positionner les nouveaux nodes
-  const handleViewportChange = useCallback((viewport: { x: number; y: number; zoom: number }) => {
-    setViewport(viewport);
-  }, [setViewport]);
+
 
   const handleConnect = useCallback((connection: any) => {
     // Récupérer les nodes source et target
@@ -122,14 +160,12 @@ export default function Canvas() {
         onDrop={onDrop}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
-        onViewportChange={handleViewportChange}
         fitView
         minZoom={0.1}
         maxZoom={4}
         defaultViewport={{ x: 0, y: 0, zoom: 0.8 }}
         selectionOnDrag
         panOnDrag={[1, 2]}
-        selectionMode="partial"
         multiSelectionKeyCode="Shift"
       >
         <Background color="#333" gap={16} />
@@ -161,9 +197,16 @@ export default function Canvas() {
         <MultiSelectionToolbar selectedNodeIds={selectedNodes} />
       )}
 
-      <WorkspaceManager />
-      <WorkflowTemplates />
-      <ExportPanel />
+      <RightMenu
+        onOpenWorkspace={() => setShowWorkspace(!showWorkspace)}
+        onOpenTemplates={() => setShowTemplates(!showTemplates)}
+        onOpenGallery={() => setShowGallery(!showGallery)}
+      />
+
+      <WorkspacePanel isOpen={showWorkspace} onClose={() => setShowWorkspace(false)} />
+      <TemplatesPanel isOpen={showTemplates} onClose={() => setShowTemplates(false)} />
+      <GalleryPanel isOpen={showGallery} onClose={() => setShowGallery(false)} />
+      
       <ExecutionControls />
       <ImageModal />
     </div>

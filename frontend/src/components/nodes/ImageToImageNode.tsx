@@ -47,16 +47,22 @@ export default function ImageToImageNode({ data }: Props) {
         strength
       });
 
-      const result = await generateImage({
-        nodeType: data.type,
-        params: {
-          sourceImage,
-          transformationPrompt: transformPrompt,
-          strength,
-          aspectRatio,
-          resolution
-        }
-      });
+      const currentWorkspace = localStorage.getItem('current-workspace') || 'default';
+
+      const result = await generateImage(
+        {
+          nodeType: data.type,
+          params: {
+            sourceImage,
+            transformationPrompt: transformPrompt,
+            strength,
+            aspectRatio,
+            resolution
+          }
+        },
+        currentWorkspace,
+        data.id
+      );
 
       clearInterval(progressInterval);
       setProgress(100);

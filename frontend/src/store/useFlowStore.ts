@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { Node, Edge, addEdge, Connection, applyNodeChanges, applyEdgeChanges, NodeChange, EdgeChange } from 'reactflow';
 import { BaseNodeData, NodeType } from '@nano-banana/shared';
+import * as api from '../services/api';
 
 interface FlowState {
   nodes: Node<BaseNodeData>[];
@@ -28,21 +29,15 @@ export const useFlowStore = create<FlowState>((set, get) => ({
     set({
       nodes: applyNodeChanges(changes, get().nodes)
     });
-    // Auto-save seulement pour les changements importants (pas le drag)
-    const hasImportantChange = changes.some(c => c.type !== 'position');
-    if (hasImportantChange) {
-      const currentWorkspace = localStorage.getItem('current-workspace') || 'default';
-      setTimeout(() => get().saveWorkspace(currentWorkspace), 500);
-    }
+    // Désactivation de l'auto-save automatique pour éviter les conflits
+    // La sauvegarde se fait maintenant manuellement ou lors du changement de workspace
   },
 
   onEdgesChange: (changes) => {
     set({
       edges: applyEdgeChanges(changes, get().edges)
     });
-    // Auto-save après modification
-    const currentWorkspace = localStorage.getItem('current-workspace') || 'default';
-    setTimeout(() => get().saveWorkspace(currentWorkspace), 500);
+    // Désactivation de l'auto-save automatique pour éviter les conflits
   },
 
   onConnect: (connection) => {
@@ -134,63 +129,73 @@ export const useFlowStore = create<FlowState>((set, get) => ({
     set({ viewport });
   },
 
-  saveWorkspace: (name) => {
+  saveWorkspace: async (name) => {
     const state = get();
-    
+
     // Nettoyer les données volumineuses avant sauvegarde
     const cleanedNodes = state.nodes.map(node => ({
       ...node,
       data: {
         ...node.data,
-        // Garder seulement les URLs, pas les données complètes
-        outputs: node.data.outputs?.map(img => ({
+        // Garder seulement les URLs et filenames, pas les données base64
+        outputs: node.data.outputs?.map((img: any) => ({
           id: img.id,
-          url: img.url,
-          thumbnail: img.thumbnail,
+          url: img.filename ? `/nano-images/${img.filename}` : img.url,
+          thumbnail: img.filename ? `/nano-images/${img.filename}` : img.thumbnail,
+          filename: img.filename,
+          localPath: img.localPath,
           metadata: img.metadata,
           timestamp: img.timestamp
         }))
       }
     }));
 
-    const workspace = {
-      nodes: cleanedNodes,
-      edges: state.edges,
-      viewport: state.viewport,
-      savedAt: Date.now()
-    };
-    
     try {
-      localStorage.setItem(`workspace-${name}`, JSON.stringify(workspace));
+      await api.saveWorkspace(name, cleanedNodes, state.edges, state.viewport);
+      await api.setCurrentWorkspace(name);
+
+      // Garder aussi en localStorage comme fallback
       localStorage.setItem('current-workspace', name);
       console.log(`✅ Workspace "${name}" sauvegardé`);
     } catch (error) {
-      if (error instanceof DOMException && error.name === 'QuotaExceededError') {
-        console.warn('⚠️ localStorage plein, nettoyage complet...');
-        // Vider complètement le localStorage sauf la clé actuelle
-        const keysToRemove = [];
-        for (let i = 0; i < localStorage.length; i++) {
-          const key = localStorage.key(i);
-          if (key && key !== `workspace-${name}` && key !== 'current-workspace') {
-            keysToRemove.push(key);
-          }
-        }
-        keysToRemove.forEach(key => localStorage.removeItem(key));
-        
-        // Réessayer
-        try {
-          localStorage.setItem(`workspace-${name}`, JSON.stringify(workspace));
-          localStorage.setItem('current-workspace', name);
-          console.log(`✅ Workspace "${name}" sauvegardé après nettoyage`);
-        } catch (retryError) {
-          console.error('❌ Impossible de sauvegarder le workspace:', retryError);
-          // Continuer sans sauvegarder plutôt que de bloquer l'app
-        }
+      console.error('❌ Erreur sauvegarde workspace:', error);
+      // Fallback sur localStorage si l'API échoue
+      try {
+        const workspace = {
+          nodes: cleanedNodes,
+          edges: state.edges,
+          viewport: state.viewport,
+          savedAt: Date.now()
+        };
+        localStorage.setItem(`workspace-${name}`, JSON.stringify(workspace));
+        localStorage.setItem('current-workspace', name);
+        console.log(`⚠️ Workspace "${name}" sauvegardé en localStorage (fallback)`);
+      } catch (lsError) {
+        console.error('❌ Impossible de sauvegarder le workspace:', lsError);
       }
     }
   },
 
-  loadWorkspace: (name) => {
+  loadWorkspace: async (name) => {
+    try {
+      // Essayer de charger depuis l'API
+      const response = await api.loadWorkspace(name);
+      if (response.success && response.workspace) {
+        set({
+          nodes: response.workspace.nodes || [],
+          edges: response.workspace.edges || [],
+          viewport: response.workspace.viewport || null
+        });
+        await api.setCurrentWorkspace(name);
+        localStorage.setItem('current-workspace', name);
+        console.log(`✅ Workspace "${name}" chargé depuis l'API`);
+        return;
+      }
+    } catch (error) {
+      console.warn('⚠️ Erreur chargement depuis API, essai localStorage...', error);
+    }
+
+    // Fallback sur localStorage
     const saved = localStorage.getItem(`workspace-${name}`);
     if (saved) {
       try {
@@ -201,7 +206,7 @@ export const useFlowStore = create<FlowState>((set, get) => ({
           viewport: workspace.viewport || null
         });
         localStorage.setItem('current-workspace', name);
-        console.log(`✅ Workspace "${name}" chargé`);
+        console.log(`✅ Workspace "${name}" chargé depuis localStorage`);
       } catch (error) {
         console.error('Erreur lors du chargement du workspace:', error);
       }

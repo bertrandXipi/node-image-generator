@@ -1,13 +1,16 @@
 import { useState, useEffect } from 'react';
 import ImageLightbox from './ImageLightbox';
 import './ImageGallery.css';
+import * as api from '../services/api';
 
 interface ArchivedImage {
   id: string;
   url: string;
+  filename?: string;
+  localPath?: string;
   prompt?: string;
-  resolution: string;
-  aspectRatio: string;
+  resolution?: string;
+  aspectRatio?: string;
   timestamp: number;
   nodeType: string;
 }
@@ -17,12 +20,47 @@ export default function ImageGallery() {
   const [images, setImages] = useState<ArchivedImage[]>([]);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [filter, setFilter] = useState<'all' | 'text-to-image' | 'image-to-image'>('all');
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    loadImages();
-  }, []);
+    if (isOpen) {
+      loadImages();
+    }
+  }, [isOpen]);
 
-  const loadImages = () => {
+  const loadImages = async () => {
+    setLoading(true);
+    try {
+      const currentWorkspace = localStorage.getItem('current-workspace') || 'default';
+      const response = await api.getWorkspaceImages(currentWorkspace);
+
+      if (response.success && response.images) {
+        // Convertir les images de la base de données vers le format ArchivedImage
+        const formattedImages = response.images.map((img: any) => ({
+          id: img.id.toString(),
+          url: `/nano-images/${img.filename}`,
+          filename: img.filename,
+          localPath: img.local_path,
+          prompt: img.metadata ? JSON.parse(img.metadata).prompt : undefined,
+          resolution: img.metadata ? JSON.parse(img.metadata).resolution : '1024x1024',
+          aspectRatio: img.metadata ? JSON.parse(img.metadata).aspectRatio : '1:1',
+          timestamp: img.created_at,
+          nodeType: 'text-to-image' // TODO: stocker le type dans metadata
+        }));
+
+        setImages(formattedImages.sort((a, b) => b.timestamp - a.timestamp));
+        console.log(`✅ ${formattedImages.length} images chargées depuis l'API`);
+      }
+    } catch (error) {
+      console.error('Error loading images from API:', error);
+      // Fallback sur localStorage
+      loadImagesFromLocalStorage();
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loadImagesFromLocalStorage = () => {
     const archived = localStorage.getItem('archived-images');
     if (archived) {
       try {
@@ -100,7 +138,12 @@ export default function ImageGallery() {
             </div>
 
             <div className="gallery-grid">
-              {filteredImages.length === 0 ? (
+              {loading ? (
+                <div className="gallery-empty">
+                  <div className="empty-icon">⏳</div>
+                  <p>Chargement des images...</p>
+                </div>
+              ) : filteredImages.length === 0 ? (
                 <div className="gallery-empty">
                   <div className="empty-icon">🖼️</div>
                   <p>Aucune image archivée</p>

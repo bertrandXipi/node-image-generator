@@ -16,20 +16,12 @@ interface Message {
 }
 
 export default function AssistantNode({ data }: Props) {
-  const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
+  const [response, setResponse] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
   const nodes = useFlowStore(state => state.nodes);
   const edges = useFlowStore(state => state.edges);
-
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
-
-  useEffect(() => {
-    scrollToBottom();
-  }, [messages]);
+  const updateNodeData = useFlowStore(state => state.updateNodeData);
 
   const getConnectedTextNodes = () => {
     // Trouver les nodes connectés en entrée
@@ -41,54 +33,69 @@ export default function AssistantNode({ data }: Props) {
     const texts = connectedNodes
       .filter(n => n.data.outputs && n.data.outputs.length > 0)
       .map(n => n.data.outputs![0].url)
-      .filter(text => typeof text === 'string');
+      .filter(text => typeof text === 'string' && !text.startsWith('http'));
     
     return texts.join('\n\n');
   };
 
-  const handleSend = async () => {
-    if (!input.trim() && !getConnectedTextNodes()) return;
+  const getConnectedImages = () => {
+    // Trouver les nodes connectés en entrée
+    const connectedEdges = edges.filter(e => e.target === data.id);
+    const connectedNodeIds = connectedEdges.map(e => e.source);
+    const connectedNodes = nodes.filter(n => connectedNodeIds.includes(n.id));
+    
+    // Extraire les URLs d'images des nodes connectés
+    const images = connectedNodes
+      .filter(n => n.data.outputs && n.data.outputs.length > 0)
+      .map(n => n.data.outputs![0].url)
+      .filter(url => typeof url === 'string' && url.startsWith('http'));
+    
+    return images;
+  };
 
+  const handleSend = async () => {
     const contextText = getConnectedTextNodes();
+    const connectedImages = getConnectedImages();
     const userMessage = input.trim();
     
+    if (!userMessage && !contextText && connectedImages.length === 0) return;
+
     // Construire le message avec contexte si disponible
     let fullMessage = userMessage;
     if (contextText) {
       fullMessage = `Contexte:\n${contextText}\n\nQuestion: ${userMessage}`;
     }
 
-    const newUserMessage: Message = {
-      role: 'user',
-      content: userMessage,
-      timestamp: Date.now()
-    };
-
-    setMessages(prev => [...prev, newUserMessage]);
-    setInput('');
     setIsLoading(true);
 
     try {
-      const response = await axios.post('/api/assistant', {
-        message: fullMessage,
-        history: messages.map(m => ({ role: m.role, content: m.content }))
+      const apiResponse = await axios.post('/api/assistant', {
+        message: fullMessage || 'Décris cette image en détail',
+        images: connectedImages,
+        history: []
       });
 
-      const assistantMessage: Message = {
-        role: 'assistant',
-        content: response.data.response,
-        timestamp: Date.now()
-      };
-
-      setMessages(prev => [...prev, assistantMessage]);
+      const assistantResponse = apiResponse.data.response;
+      setResponse(assistantResponse);
+      
+      // Mettre à jour les outputs pour permettre l'export
+      updateNodeData(data.id, {
+        outputs: [{
+          id: Date.now().toString(),
+          url: assistantResponse,
+          thumbnail: assistantResponse,
+          metadata: {
+            resolution: '2K' as any,
+            aspectRatio: '1:1' as any,
+            generationTime: 0,
+            modelVersion: 'assistant'
+          },
+          timestamp: Date.now()
+        }]
+      });
     } catch (error) {
       console.error('Assistant error:', error);
-      const errorMessage: Message = {
-        role: 'assistant',
-        content: 'Désolé, une erreur est survenue. Veuillez réessayer.',
-        timestamp: Date.now()
-      };
-      setMessages(prev => [...prev, errorMessage]);
+      setResponse('Désolé, une erreur est survenue. Veuillez réessayer.');
     } finally {
       setIsLoading(false);
     }
@@ -102,58 +109,53 @@ export default function AssistantNode({ data }: Props) {
   };
 
   const connectedText = getConnectedTextNodes();
+  const connectedImages = getConnectedImages();
 
   return (
     <div className="assistant-node">
-      {connectedText && (
-        <div className="context-indicator">
-          📎 Contexte connecté ({connectedText.length} caractères)
-        </div>
-      )}
-
-      <div className="chat-messages">
-        {messages.length === 0 && (
-          <div className="chat-empty">
-            👋 Bonjour ! Je suis votre assistant Gemini.
-            <br />
-            Posez-moi vos questions !
-          </div>
-        )}
-        {messages.map((msg, idx) => (
-          <div key={idx} className={`chat-message ${msg.role}`}>
-            <div className="message-icon">
-              {msg.role === 'user' ? '👤' : '🤖'}
-            </div>
-            <div className="message-content">{msg.content}</div>
-          </div>
-        ))}
-        {isLoading && (
-          <div className="chat-message assistant">
-            <div className="message-icon">🤖</div>
-            <div className="message-content typing">
-              <span></span><span></span><span></span>
-            </div>
-          </div>
-        )}
-        <div ref={messagesEndRef} />
-      </div>
-
-      <div className="chat-input-container">
+      <div className="assistant-input-section">
         <textarea
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyPress={handleKeyPress}
-          placeholder="Posez votre question... (Entrée pour envoyer)"
-          rows={2}
+          placeholder="Posez votre question..."
+          rows={4}
           disabled={isLoading}
+          className="assistant-input"
         />
         <button
           onClick={handleSend}
-          disabled={isLoading || (!input.trim() && !connectedText)}
+          disabled={isLoading || (!input.trim() && !connectedText && connectedImages.length === 0)}
           className="send-button"
         >
-          {isLoading ? '⏳' : '📤'}
+          {isLoading ? (
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <circle cx="12" cy="12" r="10"/>
+              <polyline points="12 6 12 12 16 14"/>
+            </svg>
+          ) : (
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <line x1="22" y1="2" x2="11" y2="13"/>
+              <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+            </svg>
+          )}
         </button>
+      </div>
+
+      <div className="assistant-response-section">
+        {isLoading ? (
+          <div className="response-loading">
+            <div className="typing-indicator">
+              <span></span><span></span><span></span>
+            </div>
+          </div>
+        ) : response ? (
+          <div className="response-text">{response}</div>
+        ) : (
+          <div className="response-empty">
+            Posez une question ou connectez une image pour commencer
+          </div>
+        )}
       </div>
     </div>
   );

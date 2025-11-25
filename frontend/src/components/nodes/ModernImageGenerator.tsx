@@ -128,16 +128,21 @@ export default function ModernImageGenerator({ data }: Props) {
           }
 
           // Lancer la génération pour ce node
-          const generationPromise = generateImage({
-            nodeType: data.type,
-            params: {
-              prompt: effectivePrompt,
-              aspectRatio,
-              resolution,
-              numVariations: 1,
-              referenceImages: referenceImages.length > 0 ? referenceImages : undefined
-            }
-          }).then(result => {
+          const currentWorkspace = localStorage.getItem('current-workspace') || 'default';
+          const generationPromise = generateImage(
+            {
+              nodeType: data.type,
+              params: {
+                prompt: effectivePrompt,
+                aspectRatio,
+                resolution,
+                numVariations: 1,
+                referenceImages: referenceImages.length > 0 ? referenceImages : undefined
+              }
+            },
+            currentWorkspace,
+            nodeToGenerate
+          ).then(result => {
             if (result.success && result.images) {
               updateNodeData(nodeToGenerate, { outputs: result.images });
               
@@ -160,16 +165,21 @@ export default function ModernImageGenerator({ data }: Props) {
         flowStore.getState().saveWorkspace(currentWorkspace);
       } else {
         // Génération simple
-        const result = await generateImage({
-          nodeType: data.type,
-          params: {
-            prompt: effectivePrompt,
-            aspectRatio,
-            resolution,
-            numVariations: 1,
-            referenceImages: referenceImages.length > 0 ? referenceImages : undefined
-          }
-        });
+        const currentWorkspace = localStorage.getItem('current-workspace') || 'default';
+        const result = await generateImage(
+          {
+            nodeType: data.type,
+            params: {
+              prompt: effectivePrompt,
+              aspectRatio,
+              resolution,
+              numVariations: 1,
+              referenceImages: referenceImages.length > 0 ? referenceImages : undefined
+            }
+          },
+          currentWorkspace,
+          data.id
+        );
 
         if (result.success && result.images) {
           updateNodeData(data.id, { outputs: result.images });

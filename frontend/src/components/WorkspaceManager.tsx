@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useFlowStore } from '../store/useFlowStore';
 import ImageGallery from './ImageGallery';
 import './WorkspaceManager.css';
+import * as api from '../services/api';
 
 export default function WorkspaceManager() {
   const [isOpen, setIsOpen] = useState(false);
@@ -11,15 +12,43 @@ export default function WorkspaceManager() {
   const { nodes, edges, loadWorkspace, saveWorkspace, createNewWorkspace } = useFlowStore();
 
   useEffect(() => {
-    // Charger la liste des workspaces
-    const savedWorkspaces = Object.keys(localStorage).filter(key => key.startsWith('workspace-'));
-    setWorkspaces(savedWorkspaces.map(key => key.replace('workspace-', '')));
-    
-    // Charger le workspace actuel
-    const current = localStorage.getItem('current-workspace') || 'default';
-    setCurrentWorkspace(current);
-    loadWorkspace(current);
+    loadWorkspacesList();
+    loadCurrentWorkspace();
   }, []);
+
+  const loadWorkspacesList = async () => {
+    try {
+      const response = await api.getAllWorkspaces();
+      if (response.success) {
+        setWorkspaces(response.workspaces.map(w => w.name));
+      }
+    } catch (error) {
+      console.error('Erreur chargement workspaces:', error);
+      // Fallback sur localStorage
+      const savedWorkspaces = Object.keys(localStorage).filter(key => key.startsWith('workspace-'));
+      setWorkspaces(savedWorkspaces.map(key => key.replace('workspace-', '')));
+    }
+  };
+
+  const loadCurrentWorkspace = async () => {
+    try {
+      const response = await api.getCurrentWorkspace();
+      if (response.success && response.workspace) {
+        setCurrentWorkspace(response.workspace.name);
+        await loadWorkspace(response.workspace.name);
+      } else {
+        // Pas de workspace actuel, charger default
+        const current = localStorage.getItem('current-workspace') || 'default';
+        setCurrentWorkspace(current);
+        await loadWorkspace(current);
+      }
+    } catch (error) {
+      console.error('Erreur chargement workspace actuel:', error);
+      const current = localStorage.getItem('current-workspace') || 'default';
+      setCurrentWorkspace(current);
+      await loadWorkspace(current);
+    }
+  };
 
   const handleSave = () => {
     if (currentWorkspace) {
@@ -27,31 +56,58 @@ export default function WorkspaceManager() {
     }
   };
 
-  const handleCreateNew = () => {
+  const handleCreateNew = async () => {
     if (!workspaceName.trim()) return;
-    
-    createNewWorkspace(workspaceName);
-    setCurrentWorkspace(workspaceName);
-    setWorkspaces(prev => [...prev, workspaceName]);
-    setWorkspaceName('');
-    setIsOpen(false);
+
+    try {
+      // Créer via l'API
+      await api.createWorkspace(workspaceName);
+      await createNewWorkspace(workspaceName);
+      setCurrentWorkspace(workspaceName);
+      await loadWorkspacesList(); // Recharger la liste
+      setWorkspaceName('');
+      setIsOpen(false);
+      console.log(`✅ Workspace "${workspaceName}" créé`);
+    } catch (error: any) {
+      console.error('Erreur création workspace:', error);
+      if (error.response?.data?.error === 'Workspace already exists') {
+        alert(`Le workspace "${workspaceName}" existe déjà.`);
+      } else {
+        alert('Erreur lors de la création du workspace');
+      }
+    }
   };
 
-  const handleLoadWorkspace = (name: string) => {
-    loadWorkspace(name);
+  const handleLoadWorkspace = async (name: string) => {
+    if (name === currentWorkspace) return; // Déjà sur ce workspace
+
+    // Sauvegarder le workspace actuel avant de changer
+    if (currentWorkspace) {
+      await saveWorkspace(currentWorkspace);
+    }
+
+    await loadWorkspace(name);
     setCurrentWorkspace(name);
     setIsOpen(false);
+    console.log(`✅ Workspace "${name}" chargé`);
   };
 
-  const handleDeleteWorkspace = (name: string) => {
+  const handleDeleteWorkspace = async (name: string) => {
     if (confirm(`Supprimer le workspace "${name}" ?`)) {
-      localStorage.removeItem(`workspace-${name}`);
-      setWorkspaces(prev => prev.filter(w => w !== name));
-      
-      if (currentWorkspace === name) {
-        const newCurrent = 'default';
-        setCurrentWorkspace(newCurrent);
-        loadWorkspace(newCurrent);
+      try {
+        await api.deleteWorkspace(name);
+        localStorage.removeItem(`workspace-${name}`);
+        setWorkspaces(prev => prev.filter(w => w !== name));
+
+        if (currentWorkspace === name) {
+          const newCurrent = 'default';
+          setCurrentWorkspace(newCurrent);
+          await loadWorkspace(newCurrent);
+        }
+        console.log(`✅ Workspace "${name}" supprimé`);
+      } catch (error) {
+        console.error('Erreur suppression workspace:', error);
+        alert('Erreur lors de la suppression du workspace');
       }
     }
   };

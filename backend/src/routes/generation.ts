@@ -2,12 +2,15 @@ import { Router } from 'express';
 import { geminiService } from '../services/gemini';
 import { NodeType, GenerateImageRequest, GenerateImageResponse } from '@nano-banana/shared';
 import { v4 as uuidv4 } from 'uuid';
+import { imageStorage } from '../services/imageStorage';
 
 export const generationRouter = Router();
 
 generationRouter.post('/', async (req, res) => {
   try {
-    const { nodeType, params } = req.body as GenerateImageRequest;
+    const { nodeType, params, workspaceName, nodeId } = req.body as GenerateImageRequest & { workspaceName?: string; nodeId?: string };
+
+    console.log(`📸 Génération d'image - workspace: ${workspaceName}, nodeId: ${nodeId}, type: ${nodeType}`);
 
     let result;
     let metadata;
@@ -60,20 +63,48 @@ generationRouter.post('/', async (req, res) => {
         });
     }
 
-    // Convert result to base64 images
+    // Convert result to base64 images and save them
     const images = [];
     const response = await result.response;
-    
+
     // Handle single or multiple images
     const imageData = response.candidates?.[0]?.content?.parts?.[0]?.inlineData;
     if (imageData) {
       const imageUrl = `data:${imageData.mimeType};base64,${imageData.data}`;
+      const imageId = uuidv4();
+      const timestamp = Date.now();
+
+      // Sauvegarder l'image dans le dossier nano si workspaceName et nodeId sont fournis
+      let localPath = null;
+      let filename = null;
+      if (workspaceName && nodeId) {
+        try {
+          console.log(`💾 Sauvegarde de l'image - workspace: ${workspaceName}, nodeId: ${nodeId}`);
+          const saved = await imageStorage.saveGeneratedImage({
+            workspaceName,
+            nodeId,
+            imageBase64: imageUrl,
+            metadata
+          });
+          localPath = saved.localPath;
+          filename = saved.filename;
+          console.log(`✅ Image sauvegardée: ${localPath}`);
+        } catch (error) {
+          console.error('❌ Erreur sauvegarde image:', error);
+          // Continue même si la sauvegarde échoue
+        }
+      } else {
+        console.log(`⚠️ Pas de sauvegarde - workspace: ${workspaceName}, nodeId: ${nodeId}`);
+      }
+
       images.push({
-        id: uuidv4(),
+        id: imageId,
         url: imageUrl,
-        thumbnail: imageUrl, // TODO: Generate actual thumbnail
+        thumbnail: imageUrl,
+        localPath,
+        filename,
         metadata,
-        timestamp: Date.now()
+        timestamp
       });
     }
 

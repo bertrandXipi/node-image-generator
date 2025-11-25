@@ -30,17 +30,17 @@
 
 /* Custom handles pour Image Generator */
 .react-flow__handle.custom-handle-wrapper {
-  width: 80px !important;
-  height: 80px !important;
+  width: 60px !important;
+  height: 60px !important;
   background: transparent !important;
   border: none !important;
   z-index: 100 !important;
-  left: -60px !important;
+  left: -45px !important;
 }
 
 .custom-handle {
-  width: 40px;
-  height: 40px;
+  width: 28px;
+  height: 28px;
   background: rgba(42, 42, 42, 0.98);
   border: 1.5px solid rgba(102, 126, 234, 0.6);
   border-radius: 50%;
@@ -52,8 +52,8 @@
   cursor: pointer;
   box-shadow: 0 2px 8px rgba(102, 126, 234, 0.4);
   position: absolute;
-  left: 20px;
-  top: 20px;
+  left: 16px;
+  top: 16px;
   z-index: 101;
 }
 
@@ -67,8 +67,8 @@
 
 .custom-handle svg {
   pointer-events: none;
-  width: 18px;
-  height: 18px;
+  width: 14px;
+  height: 14px;
 }
 
 /* Animation quand connecté */

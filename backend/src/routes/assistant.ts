@@ -7,7 +7,7 @@ const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/
 
 assistantRouter.post('/', async (req, res) => {
   try {
-    const { message, history } = req.body;
+    const { message, images, history } = req.body;
 
     if (!message) {
       return res.status(400).json({
@@ -40,10 +40,36 @@ assistantRouter.post('/', async (req, res) => {
       }
     }
 
-    // Ajouter le message actuel
+    // Ajouter le message actuel avec images si présentes
+    const currentParts: any[] = [];
+    
+    // Ajouter les images en premier
+    if (images && images.length > 0) {
+      for (const imageUrl of images) {
+        // Télécharger l'image et la convertir en base64
+        try {
+          const imageResponse = await axios.get(imageUrl, { responseType: 'arraybuffer' });
+          const base64Image = Buffer.from(imageResponse.data).toString('base64');
+          const mimeType = imageResponse.headers['content-type'] || 'image/jpeg';
+          
+          currentParts.push({
+            inlineData: {
+              mimeType,
+              data: base64Image
+            }
+          });
+        } catch (imgError) {
+          console.error('Error loading image:', imgError);
+        }
+      }
+    }
+    
+    // Ajouter le texte
+    currentParts.push({ text: message });
+
     contents.push({
       role: 'user',
-      parts: [{ text: message }]
+      parts: currentParts
     });
 
     // Appel à l'API Gemini
