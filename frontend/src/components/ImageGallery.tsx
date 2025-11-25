@@ -21,6 +21,7 @@ export default function ImageGallery() {
   const [selectedImageIndex, setSelectedImageIndex] = useState<number | null>(null);
   const [filter, setFilter] = useState<'all' | 'text-to-image' | 'image-to-image'>('all');
   const [loading, setLoading] = useState(false);
+  const [expandedPrompts, setExpandedPrompts] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     if (isOpen) {
@@ -134,6 +135,26 @@ export default function ImageGallery() {
     }));
   };
 
+  const togglePromptExpansion = (imageId: string) => {
+    setExpandedPrompts(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(imageId)) {
+        newSet.delete(imageId);
+      } else {
+        newSet.add(imageId);
+      }
+      return newSet;
+    });
+  };
+
+  const copyPrompt = (prompt: string) => {
+    navigator.clipboard.writeText(prompt).then(() => {
+      alert('Prompt copié dans le presse-papier!');
+    }).catch(err => {
+      console.error('Erreur lors de la copie:', err);
+    });
+  };
+
   const filteredImages = filter === 'all' 
     ? images 
     : images.filter(img => img.nodeType === filter);
@@ -203,8 +224,41 @@ export default function ImageGallery() {
                         <span className="meta-badge">{image.aspectRatio}</span>
                       </div>
                       {image.prompt && (
-                        <div className="gallery-item-prompt" title={image.prompt}>
-                          {image.prompt.substring(0, 60)}{image.prompt.length > 60 ? '...' : ''}
+                        <div className="gallery-item-prompt-container">
+                          <div className={`gallery-item-prompt ${expandedPrompts.has(image.id) ? 'expanded' : ''}`}>
+                            {expandedPrompts.has(image.id) ? image.prompt : (
+                              <>
+                                {image.prompt.substring(0, 60)}
+                                {image.prompt.length > 60 && '...'}
+                              </>
+                            )}
+                          </div>
+                          <div className="prompt-actions">
+                            {image.prompt.length > 60 && (
+                              <button 
+                                className="prompt-action-btn"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  togglePromptExpansion(image.id);
+                                }}
+                              >
+                                {expandedPrompts.has(image.id) ? 'Voir moins' : 'Voir plus...'}
+                              </button>
+                            )}
+                            <button 
+                              className="prompt-action-btn copy-btn"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                copyPrompt(image.prompt!);
+                              }}
+                              title="Copier le prompt"
+                            >
+                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                              </svg>
+                            </button>
+                          </div>
                         </div>
                       )}
                       <div className="gallery-item-date">

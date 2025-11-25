@@ -244,19 +244,77 @@
   white-space: nowrap;
 }
 
+.gallery-item-prompt-container {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  flex-shrink: 1;
+}
+
 .gallery-item-prompt {
   font-size: 0.75rem;
   color: #ccc;
   line-height: 1.4;
+  word-break: break-word;
+  background: #2a2a2a;
+  padding: 0.25rem 0;
+  transition: all 0.2s;
+}
+
+.gallery-item-prompt:not(.expanded) {
   overflow: hidden;
   text-overflow: ellipsis;
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
-  flex-shrink: 1;
-  word-break: break-word;
-  background: #2a2a2a;
-  padding: 0.25rem 0;
+}
+
+.gallery-item-prompt.expanded {
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.prompt-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.prompt-action-btn {
+  background: rgba(102, 126, 234, 0.1);
+  border: 1px solid rgba(102, 126, 234, 0.3);
+  color: #667eea;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.prompt-action-btn:hover {
+  background: rgba(102, 126, 234, 0.2);
+  border-color: #667eea;
+}
+
+.prompt-action-btn.copy-btn {
+  padding: 0.25rem;
+  min-width: 28px;
+  justify-content: center;
+}
+
+.prompt-action-btn.copy-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+.prompt-action-btn.copy-btn:hover {
+  background: rgba(16, 185, 129, 0.2);
+  border-color: #10b981;
+  color: #10b981;
 }
 
 .gallery-item-date {

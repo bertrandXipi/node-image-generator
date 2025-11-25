@@ -112,16 +112,20 @@ export default function ModernImageGenerator({ data }: Props) {
     const newNodeId = `${sourceNodeId}-gen-${offset}-${timestamp}`;
     
     // Dupliquer le node avec un décalage vertical (en dessous)
+    // IMPORTANT: Forcer le type à 'customNode' pour éviter les bugs de cache React Flow
     const newNode = {
       ...sourceNode,
       id: newNodeId,
+      type: 'customNode', // Forcer le type correct
       position: {
         x: sourceNode.position.x + 20, // Léger décalage horizontal
         y: sourceNode.position.y + offset * 480 // Décalage vertical (hauteur du node ~450px + gap)
       },
       data: {
         ...sourceNode.data,
-        id: newNodeId
+        id: newNodeId,
+        type: data.type, // Forcer le type de data aussi (text-to-image)
+        outputs: [] // Réinitialiser les outputs
       }
     };
 
