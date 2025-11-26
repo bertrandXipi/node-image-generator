@@ -47,12 +47,17 @@ export default function Canvas() {
     setSelectedNodes(selected);
   }, [nodes]);
 
-  // Sauvegarder l'état dans l'historique quand il change
+  // Sauvegarder l'état dans l'historique avec debouncing
   useEffect(() => {
     const currentState = JSON.stringify({ nodes, edges });
     if (currentState !== lastSaveRef.current) {
-      saveState(nodes, edges);
-      lastSaveRef.current = currentState;
+      // Debounce de 300ms pour éviter trop de sauvegardes
+      const timeoutId = setTimeout(() => {
+        saveState(nodes, edges);
+        lastSaveRef.current = currentState;
+      }, 300);
+      
+      return () => clearTimeout(timeoutId);
     }
   }, [nodes, edges, saveState]);
 
@@ -191,7 +196,17 @@ export default function Canvas() {
   const handleConnectEnd = useCallback((event: any) => {
     if (!connectionInProgress) return;
 
+    // Vérifier si la connexion cible un handle existant
+    const targetElement = event.target;
+    const isHandle = targetElement?.classList?.contains('react-flow__handle');
+    
     const sourceNode = nodes.find(n => n.id === connectionInProgress.nodeId);
+    
+    // Si la connexion cible un handle, laisser ReactFlow gérer normalement
+    if (isHandle) {
+      setConnectionInProgress(null);
+      return;
+    }
     
     // Vérifier si c'est un Text Iterator
     if (sourceNode?.data.type === NodeType.TEXT_ITERATOR && connectionInProgress.handleType === 'source') {

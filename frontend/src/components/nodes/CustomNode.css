@@ -159,3 +159,20 @@
       0 0 0 30px rgba(16, 185, 129, 0);
   }
 }
+
+/* Handles connectés - coloration selon le type de connexion */
+.react-flow__handle.custom-handle.react-flow__handle-connecting {
+  border-width: 2px;
+}
+
+/* Handle connecté à un edge texte (rose) */
+.react-flow__handle.text-handle.react-flow__handle-connected {
+  border-color: #ec4899 !important;
+  background-color: rgba(236, 72, 153, 0.2) !important;
+}
+
+/* Handle connecté à un edge image (vert) */
+.react-flow__handle.image-handle.react-flow__handle-connected {
+  border-color: #10b981 !important;
+  background-color: rgba(16, 185, 129, 0.2) !important;
+}

@@ -13,9 +13,9 @@ interface Props {
 }
 
 export default function ModernImageGenerator({ data }: Props) {
-  const [prompt, setPrompt] = useState('');
-  const [aspectRatio, setAspectRatio] = useState<AspectRatio>('1:1');
-  const [resolution, setResolution] = useState<Resolution>('2K');
+  const [prompt, setPrompt] = useState(data.prompt || '');
+  const [aspectRatio, setAspectRatio] = useState<AspectRatio>(data.aspectRatio || '1:1');
+  const [resolution, setResolution] = useState<Resolution>(data.resolution || '2K');
   const [numGenerations, setNumGenerations] = useState(1);
   const [isGenerating, setIsGenerating] = useState(false);
   const [referenceImage, setReferenceImage] = useState('');
@@ -111,7 +111,7 @@ export default function ModernImageGenerator({ data }: Props) {
     }
   };
 
-  const duplicateNodeWithConnections = (sourceNodeId: string, offset: number) => {
+  const duplicateNodeWithConnections = (sourceNodeId: string, offset: number, currentPrompt: string, currentAspectRatio: AspectRatio, currentResolution: Resolution) => {
     const sourceNode = nodes.find(n => n.id === sourceNodeId);
     if (!sourceNode) {
       console.error('❌ Source node not found:', sourceNodeId);
@@ -122,7 +122,8 @@ export default function ModernImageGenerator({ data }: Props) {
       sourceId: sourceNodeId,
       sourceType: sourceNode.type,
       sourceDataType: sourceNode.data.type,
-      targetDataType: data.type
+      targetDataType: data.type,
+      prompt: currentPrompt
     });
 
     // Créer un nouvel ID unique pour le node dupliqué avec timestamp
@@ -144,7 +145,11 @@ export default function ModernImageGenerator({ data }: Props) {
         id: newNodeId,
         type: data.type, // Forcer le type de data aussi (text-to-image)
         label: 'Image Generator', // Forcer le label correct
-        outputs: [] // Réinitialiser les outputs
+        outputs: [], // Réinitialiser les outputs
+        // Stocker le prompt, aspectRatio et resolution dans les données du node
+        prompt: currentPrompt,
+        aspectRatio: currentAspectRatio,
+        resolution: currentResolution
       }
     };
 
@@ -152,7 +157,8 @@ export default function ModernImageGenerator({ data }: Props) {
       newId: newNodeId,
       newType: newNode.type,
       newDataType: newNode.data.type,
-      newLabel: newNode.data.label
+      newLabel: newNode.data.label,
+      prompt: newNode.data.prompt
     });
 
     // Dupliquer les edges connectées à ce node avec IDs uniques
@@ -195,7 +201,7 @@ export default function ModernImageGenerator({ data }: Props) {
         const nodesToGenerate: string[] = [data.id];
         
         for (let i = 1; i < numGenerations; i++) {
-          const duplication = duplicateNodeWithConnections(data.id, i);
+          const duplication = duplicateNodeWithConnections(data.id, i, effectivePrompt, aspectRatio, resolution);
           if (duplication) {
             // Ajouter le node et les edges dupliqués au store
             useFlowStore.setState(state => ({
@@ -337,7 +343,7 @@ export default function ModernImageGenerator({ data }: Props) {
 
       <div className="textarea-container">
         <textarea
-          className="modern-prompt"
+          className="modern-prompt nodrag"
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
           onKeyPress={handleKeyPress}
@@ -372,14 +378,14 @@ export default function ModernImageGenerator({ data }: Props) {
       <div className="modern-controls">
         <div className="control-group">
           <select 
-            className="modern-select model-select"
+            className="modern-select model-select nodrag"
             disabled
           >
             <option>Google Nano Banana Pro</option>
           </select>
 
           <select 
-            className="modern-select"
+            className="modern-select nodrag"
             value={aspectRatio}
             onChange={(e) => setAspectRatio(e.target.value as AspectRatio)}
             disabled={isGenerating}
@@ -392,7 +398,7 @@ export default function ModernImageGenerator({ data }: Props) {
           </select>
 
           <select 
-            className="modern-select"
+            className="modern-select nodrag"
             value={resolution}
             onChange={(e) => setResolution(e.target.value as Resolution)}
             disabled={isGenerating}
@@ -403,9 +409,9 @@ export default function ModernImageGenerator({ data }: Props) {
           </select>
         </div>
 
-        <div className="variations-control">
+        <div className="variations-control nodrag">
           <button 
-            className="var-btn"
+            className="var-btn nodrag"
             onClick={() => setNumGenerations(Math.max(1, numGenerations - 1))}
             disabled={isGenerating || numGenerations <= 1}
           >
@@ -413,7 +419,7 @@ export default function ModernImageGenerator({ data }: Props) {
           </button>
           <span className="var-count">{numGenerations}</span>
           <button 
-            className="var-btn"
+            className="var-btn nodrag"
             onClick={() => setNumGenerations(Math.min(12, numGenerations + 1))}
             disabled={isGenerating || numGenerations >= 12}
           >
@@ -422,7 +428,7 @@ export default function ModernImageGenerator({ data }: Props) {
         </div>
 
         <button 
-          className="generate-btn"
+          className="generate-btn nodrag"
           onClick={handleGenerate}
           disabled={isGenerating || !effectivePrompt.trim()}
           title="Générer (⌘+Enter)"

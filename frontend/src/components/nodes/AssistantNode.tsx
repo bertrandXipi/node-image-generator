@@ -121,12 +121,12 @@ export default function AssistantNode({ data }: Props) {
           placeholder="Posez votre question..."
           rows={4}
           disabled={isLoading}
-          className="assistant-input"
+          className="assistant-input nodrag"
         />
         <button
           onClick={handleSend}
           disabled={isLoading || (!input.trim() && !connectedText && connectedImages.length === 0)}
-          className="send-button"
+          className="send-button nodrag"
         >
           {isLoading ? (
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">

@@ -58,7 +58,7 @@ export default function MultiFusionNode({ data }: Props) {
     <div className="node-form">
       <div className="form-group">
         <label>Images ({images.length}/14)</label>
-        <input type="file" accept="image/*" multiple onChange={handleFileUpload} />
+        <input className="nodrag" type="file" accept="image/*" multiple onChange={handleFileUpload} />
         {images.length > 0 && (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.25rem', marginTop: '0.5rem' }}>
             {images.map((img, i) => (
@@ -71,6 +71,7 @@ export default function MultiFusionNode({ data }: Props) {
       <div className="form-group">
         <label>Fusion Prompt</label>
         <textarea
+          className="nodrag"
           value={fusionPrompt}
           onChange={(e) => setFusionPrompt(e.target.value)}
           placeholder="Combine character from image 1 with background from image 2..."
@@ -80,7 +81,7 @@ export default function MultiFusionNode({ data }: Props) {
 
       <div className="form-group">
         <label>Mode de Fusion</label>
-        <select value={blendMode} onChange={(e) => setBlendMode(e.target.value as any)}>
+        <select className="nodrag" value={blendMode} onChange={(e) => setBlendMode(e.target.value as any)}>
           <option value="natural">Natural Merge</option>
           <option value="collage">Collage Style</option>
           <option value="cinematic">Cinematic</option>
@@ -90,6 +91,7 @@ export default function MultiFusionNode({ data }: Props) {
       <div className="form-group">
         <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
           <input
+            className="nodrag"
             type="checkbox"
             checked={characterConsistency}
             onChange={(e) => setCharacterConsistency(e.target.checked)}
@@ -99,7 +101,7 @@ export default function MultiFusionNode({ data }: Props) {
       </div>
 
       <button
-        className="generate-button"
+        className="generate-button nodrag"
         onClick={handleGenerate}
         disabled={isGenerating || images.length < 2 || !fusionPrompt.trim()}
       >

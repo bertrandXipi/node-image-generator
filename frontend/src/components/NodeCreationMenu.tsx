@@ -41,13 +41,17 @@ export default function NodeCreationMenu({ position, onSelectNode, onClose }: No
             <button
               key={option.type}
               className="node-menu-item"
-              data-label={option.label}
               onClick={() => {
                 onSelectNode(option.type);
                 onClose();
               }}
-              dangerouslySetInnerHTML={{ __html: iconSvgs[option.icon] }}
-            />
+            >
+              <div 
+                className="node-menu-icon"
+                dangerouslySetInnerHTML={{ __html: iconSvgs[option.icon] }}
+              />
+              <span className="node-menu-label">{option.label}</span>
+            </button>
           ))}
         </div>
       </div>

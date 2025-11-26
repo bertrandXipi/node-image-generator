@@ -46,6 +46,7 @@ export default function TextNode({ data }: Props) {
       <div className="form-group">
         <label>Contenu texte</label>
         <textarea
+          className="nodrag"
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder="Entrez votre texte ici..."

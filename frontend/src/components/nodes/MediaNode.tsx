@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { BaseNodeData } from '@nano-banana/shared';
 import { uploadImage } from '../../services/api';
 import { useFlowStore } from '../../store/useFlowStore';
+import { useImageModal } from '../../store/useImageModal';
 import './MediaNode.css';
 
 interface Props {
@@ -16,6 +17,7 @@ export default function MediaNode({ data }: Props) {
   const pasteInputRef = useRef<HTMLInputElement>(null);
   const dropZoneRef = useRef<HTMLDivElement>(null);
   const updateNodeData = useFlowStore(state => state.updateNodeData);
+  const setModalImageUrl = useImageModal(state => state.setImageUrl);
 
   const handlePasteUpload = async (file: File) => {
     if (!file.type.startsWith('image/')) {
@@ -210,7 +212,13 @@ export default function MediaNode({ data }: Props) {
       >
         {imageUrl ? (
           <div className="media-preview">
-            <img src={imageUrl} alt="Media" onError={() => console.error('Image failed to load:', imageUrl)} />
+            <img 
+              src={imageUrl} 
+              alt="Media" 
+              onClick={() => setModalImageUrl(imageUrl)}
+              onError={() => console.error('Image failed to load:', imageUrl)}
+              style={{ cursor: 'pointer' }}
+            />
             <button 
               className="media-delete-btn"
               onClick={(e) => {

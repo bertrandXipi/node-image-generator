@@ -68,7 +68,7 @@ export default function TextIteratorNode({ data }: Props) {
     <div className="node-form">
       <div className="form-group">
         <label>Split text by:</label>
-        <select value={separator} onChange={(e) => setSeparator(e.target.value)}>
+        <select className="nodrag" value={separator} onChange={(e) => setSeparator(e.target.value)}>
           <option value="\n">Nouvelle ligne</option>
           <option value=",">Virgule (,)</option>
           <option value=";">Point-virgule (;)</option>

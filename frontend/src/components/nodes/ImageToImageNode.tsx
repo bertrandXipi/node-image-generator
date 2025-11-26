@@ -102,13 +102,14 @@ export default function ImageToImageNode({ data }: Props) {
     <div className="node-form">
       <div className="form-group">
         <label>Image Source</label>
-        <input type="file" accept="image/*" onChange={handleFileUpload} />
+        <input className="nodrag" type="file" accept="image/*" onChange={handleFileUpload} />
         {sourceImage && <img src={sourceImage} alt="Source" style={{ width: '100%', marginTop: '0.5rem', borderRadius: '4px', maxHeight: '150px', objectFit: 'cover' }} />}
       </div>
 
       <div className="form-group">
         <label>Transformation</label>
         <textarea
+          className="nodrag"
           value={transformPrompt}
           onChange={(e) => setTransformPrompt(e.target.value)}
           placeholder="Change background to Paris street..."
@@ -119,7 +120,7 @@ export default function ImageToImageNode({ data }: Props) {
       <div className="form-row">
         <div className="form-group">
           <label>Ratio</label>
-          <select value={aspectRatio} onChange={(e) => setAspectRatio(e.target.value as AspectRatio)}>
+          <select className="nodrag" value={aspectRatio} onChange={(e) => setAspectRatio(e.target.value as AspectRatio)}>
             <option value="1:1">1:1</option>
             <option value="16:9">16:9</option>
             <option value="3:2">3:2</option>
@@ -130,7 +131,7 @@ export default function ImageToImageNode({ data }: Props) {
 
         <div className="form-group">
           <label>Résolution</label>
-          <select value={resolution} onChange={(e) => setResolution(e.target.value as Resolution)}>
+          <select className="nodrag" value={resolution} onChange={(e) => setResolution(e.target.value as Resolution)}>
             <option value="1K">1K</option>
             <option value="2K">2K</option>
             <option value="4K">4K</option>
@@ -141,6 +142,7 @@ export default function ImageToImageNode({ data }: Props) {
       <div className="form-group">
         <label>Force ({strength}%)</label>
         <input
+          className="nodrag"
           type="range"
           min="0"
           max="100"
@@ -169,7 +171,7 @@ export default function ImageToImageNode({ data }: Props) {
 
       {!isGenerating && (
         <button
-          className="generate-button"
+          className="generate-button nodrag"
           onClick={handleGenerate}
           disabled={isGenerating || !sourceImage || !transformPrompt.trim()}
         >

@@ -43,6 +43,7 @@ export default function PromptEnhancerNode({ data }: Props) {
       <div className="form-group">
         <label>Prompt Simple</label>
         <input
+          className="nodrag"
           type="text"
           value={basicPrompt}
           onChange={(e) => setBasicPrompt(e.target.value)}
@@ -53,7 +54,7 @@ export default function PromptEnhancerNode({ data }: Props) {
       <div className="form-row">
         <div className="form-group">
           <label>Style</label>
-          <select value={targetStyle} onChange={(e) => setTargetStyle(e.target.value)}>
+          <select className="nodrag" value={targetStyle} onChange={(e) => setTargetStyle(e.target.value)}>
             <option value="">Auto</option>
             <option value="e-commerce">E-commerce</option>
             <option value="lifestyle">Lifestyle</option>
@@ -64,7 +65,7 @@ export default function PromptEnhancerNode({ data }: Props) {
 
         <div className="form-group">
           <label>Ambiance</label>
-          <select value={mood} onChange={(e) => setMood(e.target.value)}>
+          <select className="nodrag" value={mood} onChange={(e) => setMood(e.target.value)}>
             <option value="">Auto</option>
             <option value="rustic">Rustique</option>
             <option value="modern">Moderne</option>
@@ -75,7 +76,7 @@ export default function PromptEnhancerNode({ data }: Props) {
       </div>
 
       <button
-        className="generate-button"
+        className="generate-button nodrag"
         onClick={handleEnhance}
         disabled={isEnhancing || !basicPrompt.trim()}
       >
@@ -86,13 +87,14 @@ export default function PromptEnhancerNode({ data }: Props) {
         <div className="form-group">
           <label>Prompt Amélioré</label>
           <textarea
+            className="nodrag"
             value={enhancedPrompt}
             readOnly
             rows={4}
             style={{ background: '#0a0a0a', color: '#4ade80' }}
           />
           <button
-            className="generate-button"
+            className="generate-button nodrag"
             onClick={handleCopy}
             style={{ marginTop: '0.5rem', background: '#2a2a2a' }}
           >
