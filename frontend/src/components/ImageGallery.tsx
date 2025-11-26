@@ -73,6 +73,11 @@ export default function ImageGallery(props: ImageGalleryProps = {}) {
       const response = await api.getWorkspaceImages(currentWorkspace);
 
       if (response.success && response.images) {
+        // Charger les contextes depuis localStorage
+        const contextStore = localStorage.getItem('image-contexts') || '{}';
+        const contexts = JSON.parse(contextStore);
+        console.log('📦 Contextes chargés:', Object.keys(contexts).length);
+        
         // Convertir les images de la base de données vers le format ArchivedImage
         const formattedImages = response.images.map((img: any) => {
           let metadata = null;
@@ -80,6 +85,12 @@ export default function ImageGallery(props: ImageGalleryProps = {}) {
             metadata = img.metadata ? (typeof img.metadata === 'string' ? JSON.parse(img.metadata) : img.metadata) : null;
           } catch (e) {
             console.error('Error parsing metadata for image:', img.id, e);
+          }
+
+          // Récupérer le contexte de génération depuis le store
+          const generationContext = contexts[img.id.toString()];
+          if (generationContext) {
+            console.log(`✅ Contexte trouvé pour image ${img.id}`);
           }
 
           return {
@@ -91,7 +102,8 @@ export default function ImageGallery(props: ImageGalleryProps = {}) {
             resolution: metadata?.resolution || '1024x1024',
             aspectRatio: metadata?.aspectRatio || '1:1',
             timestamp: img.created_at,
-            nodeType: metadata?.nodeType || 'text-to-image'
+            nodeType: metadata?.nodeType || 'text-to-image',
+            generationContext // Ajouter le contexte
           };
         });
 

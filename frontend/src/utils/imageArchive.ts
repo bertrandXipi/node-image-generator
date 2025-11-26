@@ -27,9 +27,6 @@ export function archiveImage(
   viewport?: { x: number; y: number; zoom: number }
 ) {
   try {
-    const archived = localStorage.getItem('archived-images');
-    const images: ArchivedImage[] = archived ? JSON.parse(archived) : [];
-    
     // Construire le contexte de génération si les données sont fournies
     let generationContext = undefined;
     if (sourceNodeId && nodes && edges) {
@@ -50,7 +47,22 @@ export function archiveImage(
         connectedNodesCount: connectedNodes.length,
         connectedEdgesCount: connectedEdges.length
       });
+    } else {
+      console.log('⚠️ Pas de contexte fourni pour l\'archivage');
     }
+    
+    // Sauvegarder le contexte dans un store séparé indexé par image ID
+    if (generationContext) {
+      const contextStore = localStorage.getItem('image-contexts') || '{}';
+      const contexts = JSON.parse(contextStore);
+      contexts[image.id] = generationContext;
+      localStorage.setItem('image-contexts', JSON.stringify(contexts));
+      console.log('💾 Contexte sauvegardé dans image-contexts pour:', image.id);
+    }
+    
+    // Archivage classique (pour compatibilité)
+    const archived = localStorage.getItem('archived-images');
+    const images: ArchivedImage[] = archived ? JSON.parse(archived) : [];
     
     const newImage: ArchivedImage = {
       id: image.id,
