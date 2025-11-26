@@ -17,13 +17,37 @@ export default function ModernImageGenerator({ data }: Props) {
   const [aspectRatio, setAspectRatio] = useState<AspectRatio>(data.aspectRatio || '1:1');
   const [resolution, setResolution] = useState<Resolution>(data.resolution || '2K');
   const [numGenerations, setNumGenerations] = useState(1);
-  const [isGenerating, setIsGenerating] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(data.isGenerating || false);
+  const [generationStartTime, setGenerationStartTime] = useState<number | null>(data.generationStartTime || null);
+  const [elapsedTime, setElapsedTime] = useState(0);
   const [referenceImage, setReferenceImage] = useState('');
   const [error, setError] = useState<string | null>(null);
   const updateNodeData = useFlowStore(state => state.updateNodeData);
   const nodes = useFlowStore(state => state.nodes);
   const edges = useFlowStore(state => state.edges);
   const setImageUrl = useImageModal(state => state.setImageUrl);
+
+  // Synchroniser l'état de génération depuis les données du node
+  useEffect(() => {
+    if (data.isGenerating !== undefined) {
+      setIsGenerating(data.isGenerating);
+    }
+    if (data.generationStartTime !== undefined) {
+      setGenerationStartTime(data.generationStartTime);
+    }
+  }, [data.isGenerating, data.generationStartTime]);
+
+  // Timer pour afficher le temps écoulé pendant la génération
+  useEffect(() => {
+    if (isGenerating && generationStartTime) {
+      const interval = setInterval(() => {
+        setElapsedTime(Math.floor((Date.now() - generationStartTime) / 1000));
+      }, 1000);
+      return () => clearInterval(interval);
+    } else {
+      setElapsedTime(0);
+    }
+  }, [isGenerating, generationStartTime]);
 
   // Charger les données temporaires si elles existent (pour la recréation depuis l'archive)
   useEffect(() => {
@@ -149,7 +173,9 @@ export default function ModernImageGenerator({ data }: Props) {
         // Stocker le prompt, aspectRatio et resolution dans les données du node
         prompt: currentPrompt,
         aspectRatio: currentAspectRatio,
-        resolution: currentResolution
+        resolution: currentResolution,
+        isGenerating: true, // Marquer comme en cours de génération
+        generationStartTime: Date.now()
       }
     };
 
@@ -177,7 +203,13 @@ export default function ModernImageGenerator({ data }: Props) {
   const handleGenerate = async () => {
     if (!effectivePrompt.trim()) return;
 
+    const startTime = Date.now();
     setIsGenerating(true);
+    setGenerationStartTime(startTime);
+    updateNodeData(data.id, { 
+      isGenerating: true, 
+      generationStartTime: startTime 
+    });
     setError(null); // Réinitialiser l'erreur
     try {
       const referenceImages: string[] = [];
@@ -236,9 +268,14 @@ export default function ModernImageGenerator({ data }: Props) {
             ).then(result => {
               console.log(`📥 Réponse API pour ${nodeToGenerate}:`, result);
               
-              if (result.success && result.images) {
+              if (result.success && result.images && result.images.length > 0) {
                 console.log(`✅ Génération ${index + 1}/${nodesToGenerate.length} terminée pour ${nodeToGenerate}`);
-                updateNodeData(nodeToGenerate, { outputs: result.images });
+                updateNodeData(nodeToGenerate, { 
+                  outputs: result.images,
+                  isGenerating: false,
+                  generationStartTime: null,
+                  generationFailed: false
+                });
 
                 result.images.forEach(img => {
                   import('../../utils/imageArchive').then(({ archiveImage }) => {
@@ -249,15 +286,27 @@ export default function ModernImageGenerator({ data }: Props) {
                 // Sauvegarder après chaque génération
                 flowStore.getState().saveWorkspace(currentWorkspace);
               } else {
-                // Erreur de génération
-                const errorMsg = result.error || 'Génération échouée';
+                // Erreur de génération (censure ou autre)
+                const errorMsg = result.error || 'Image generation failed - Content may have been blocked';
                 console.error(`❌ Erreur API pour ${nodeToGenerate}:`, errorMsg);
+                updateNodeData(nodeToGenerate, { 
+                  isGenerating: false,
+                  generationStartTime: null,
+                  generationFailed: true,
+                  generationError: errorMsg
+                });
                 if (nodeToGenerate === data.id) {
                   setError(errorMsg);
                 }
               }
             }).catch(error => {
               console.error(`❌ Génération ${index + 1}/${nodesToGenerate.length} échouée pour ${nodeToGenerate}:`, error);
+              updateNodeData(nodeToGenerate, { 
+                isGenerating: false,
+                generationStartTime: null,
+                generationFailed: true,
+                generationError: error.message || 'Network error'
+              });
               if (nodeToGenerate === data.id) {
                 setError(error.message || 'Erreur réseau');
               }
@@ -265,8 +314,9 @@ export default function ModernImageGenerator({ data }: Props) {
           }, index * 500); // 500ms de délai entre chaque génération
         });
 
-        // Libérer l'UI immédiatement
-        setIsGenerating(false);
+        // Ne pas libérer l'UI pour le node principal, il est aussi en génération
+        // setIsGenerating(false);
+        // setGenerationStartTime(null);
       } else {
         // Génération simple
         const currentWorkspace = localStorage.getItem('current-workspace') || 'default';
@@ -287,8 +337,13 @@ export default function ModernImageGenerator({ data }: Props) {
 
         console.log('📥 Réponse API:', result);
         
-        if (result.success && result.images) {
-          updateNodeData(data.id, { outputs: result.images });
+        if (result.success && result.images && result.images.length > 0) {
+          updateNodeData(data.id, { 
+            outputs: result.images,
+            isGenerating: false,
+            generationStartTime: null,
+            generationFailed: false
+          });
           
           // Sauvegarder immédiatement après génération
           const currentWorkspace = localStorage.getItem('current-workspace') || 'default';
@@ -300,18 +355,30 @@ export default function ModernImageGenerator({ data }: Props) {
             });
           });
         } else {
-          // Erreur de génération
-          const errorMsg = result.error || 'Génération échouée';
+          // Erreur de génération (censure ou autre)
+          const errorMsg = result.error || 'Image generation failed - Content may have been blocked';
           console.error('❌ Erreur API:', errorMsg);
           setError(errorMsg);
+          updateNodeData(data.id, { 
+            isGenerating: false,
+            generationStartTime: null,
+            generationFailed: true,
+            generationError: errorMsg
+          });
         }
         
         setIsGenerating(false);
+        setGenerationStartTime(null);
       }
     } catch (error: any) {
       console.error('Generation failed:', error);
       setError(error.message || 'Erreur réseau');
       setIsGenerating(false);
+      setGenerationStartTime(null);
+      updateNodeData(data.id, { 
+        isGenerating: false, 
+        generationStartTime: null 
+      });
     }
   };
 
@@ -322,7 +389,7 @@ export default function ModernImageGenerator({ data }: Props) {
   };
 
   return (
-    <div className="modern-generator">
+    <div className={`modern-generator ${isGenerating ? 'generating' : ''}`}>
       {error && (
         <div className="generation-error">
           <span className="error-message">⚠️ {error}</span>
@@ -351,7 +418,43 @@ export default function ModernImageGenerator({ data }: Props) {
           rows={8}
           disabled={isGenerating}
         />
-        {data.outputs && data.outputs.length > 0 && (
+        {isGenerating && (
+          <div className="generation-overlay">
+            <div className="generation-content">
+              <div className="generation-text">Generating image...</div>
+              <div className="generation-timer">{elapsedTime}s</div>
+            </div>
+          </div>
+        )}
+        {!isGenerating && data.generationFailed && (
+          <div className="generation-overlay failed">
+            <div className="generation-content">
+              <div className="failed-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                  <path d="M8.5 8.5l7 7M15.5 8.5l-7 7"/>
+                </svg>
+              </div>
+              <div className="failed-title">Image generation failed</div>
+              <div className="failed-message">
+                {data.generationError || "Couldn't generate—but no credits were used."}
+              </div>
+              <button 
+                className="retry-button nodrag"
+                onClick={() => {
+                  updateNodeData(data.id, { 
+                    generationFailed: false,
+                    generationError: null
+                  });
+                  setError(null);
+                }}
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
+        )}
+        {!isGenerating && !data.generationFailed && data.outputs && data.outputs.length > 0 && (
           <div className="image-overlay">
             <img 
               src={data.outputs[0].url || ''} 
