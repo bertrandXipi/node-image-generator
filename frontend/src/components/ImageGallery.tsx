@@ -159,66 +159,27 @@ export default function ImageGallery(props: ImageGalleryProps = {}) {
   };
 
   const handleRecreate = (image: ArchivedImage) => {
-    console.log('🔄 handleRecreate appelé pour image:', image.id);
-    console.log('📦 Image complète:', image);
-    console.log('🔍 generationContext présent?', !!image.generationContext);
+    console.log('🔄 Recréation simple (contexte désactivé)');
     
-    if (image.generationContext) {
-      console.log('📊 Détails du contexte:', {
-        sourceNodeId: image.generationContext.sourceNodeId,
-        nodesCount: image.generationContext.connectedNodes?.length || 0,
-        edgesCount: image.generationContext.connectedEdges?.length || 0
-      });
+    const metadata = image.prompt ? {
+      prompt: image.prompt,
+      aspectRatio: image.aspectRatio,
+      resolution: image.resolution,
+      imageUrl: image.url
+    } : null;
+
+    if (!metadata || !metadata.prompt) {
+      alert('Impossible de récréer cette image : prompt non disponible');
+      return;
     }
-    
-    // Vérifier si on a un contexte de génération complet
-    if (image.generationContext && image.generationContext.connectedNodes && image.generationContext.connectedNodes.length > 0) {
-      console.log('✅ Contexte de génération trouvé, recréation complète');
-      console.log('🔗 Nodes connectés:', image.generationContext.connectedNodes);
-      console.log('🔗 Edges:', image.generationContext.connectedEdges);
-      
-      // Fermer la galerie
-      handleToggle();
-      
-      // Dispatch événement avec contexte complet
-      window.dispatchEvent(new CustomEvent('recreateWithContext', {
-        detail: {
-          image,
-          context: image.generationContext
-        }
-      }));
-    } else {
-      // Fallback : recréation simple avec juste le prompt
-      console.log('⚠️ Pas de contexte complet, recréation simple');
-      console.log('ℹ️ Cette image a été générée avant la mise à jour du système de contexte');
-      
-      const metadata = image.prompt ? {
-        prompt: image.prompt,
-        aspectRatio: image.aspectRatio,
-        resolution: image.resolution,
-        imageUrl: image.url
-      } : null;
 
-      if (!metadata || !metadata.prompt) {
-        console.error('❌ Prompt non disponible pour l\'image:', image);
-        alert('Impossible de récréer cette image : prompt non disponible');
-        return;
-      }
+    // Fermer la galerie
+    handleToggle();
 
-      // Avertir l'utilisateur que seul le node générateur sera recréé
-      if (confirm('⚠️ Cette image a été générée avant la mise à jour.\n\nSeul le node générateur avec le prompt sera recréé (sans les nodes connectés).\n\nContinuer ?')) {
-        console.log('✅ Metadata préparée:', metadata);
-        
-        // Fermer la galerie
-        handleToggle();
-
-        // Dispatch un événement custom pour créer un nouveau noeud avec le prompt
-        console.log('📤 Dispatch de l\'événement createImageNodeWithPrompt');
-        window.dispatchEvent(new CustomEvent('createImageNodeWithPrompt', {
-          detail: metadata
-        }));
-      }
-    }
+    // Créer un nouveau node avec le prompt
+    window.dispatchEvent(new CustomEvent('createImageNodeWithPrompt', {
+      detail: metadata
+    }));
   };
 
   const togglePromptExpansion = (imageId: string) => {
