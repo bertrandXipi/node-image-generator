@@ -8,9 +8,13 @@ export const generationRouter = Router();
 
 generationRouter.post('/', async (req, res) => {
   try {
-    const { nodeType, params, workspaceName, nodeId } = req.body as GenerateImageRequest & { workspaceName?: string; nodeId?: string };
+    const { nodeType, params, workspaceName, nodeId, generationContext } = req.body as GenerateImageRequest & { 
+      workspaceName?: string; 
+      nodeId?: string;
+      generationContext?: any;
+    };
 
-    console.log(`📸 Génération d'image - workspace: ${workspaceName}, nodeId: ${nodeId}, type: ${nodeType}`);
+    console.log(`📸 Génération d'image - workspace: ${workspaceName}, nodeId: ${nodeId}, type: ${nodeType}`, generationContext ? '(avec contexte)' : '');
 
     let result;
     let metadata;
@@ -84,7 +88,8 @@ generationRouter.post('/', async (req, res) => {
             workspaceName,
             nodeId,
             imageBase64: imageUrl,
-            metadata
+            metadata,
+            generationContext
           });
           localPath = saved.localPath;
           filename = saved.filename;

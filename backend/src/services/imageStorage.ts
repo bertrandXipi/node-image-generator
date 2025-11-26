@@ -21,6 +21,7 @@ export interface SaveImageOptions {
   imageUrl?: string;
   imageBase64?: string;
   metadata?: any;
+  generationContext?: any;
 }
 
 export const imageStorage = {
@@ -28,7 +29,7 @@ export const imageStorage = {
    * Sauvegarder une image générée dans le dossier nano
    */
   async saveGeneratedImage(options: SaveImageOptions): Promise<{ localPath: string; filename: string }> {
-    const { workspaceName, nodeId, imageUrl, imageBase64, metadata } = options;
+    const { workspaceName, nodeId, imageUrl, imageBase64, metadata, generationContext } = options;
 
     // Générer un nom de fichier unique
     const timestamp = Date.now();
@@ -53,7 +54,10 @@ export const imageStorage = {
       // Sauvegarder dans la base de données
       const workspace = dbService.getWorkspace(workspaceName);
       if (workspace) {
-        dbService.saveImage(workspace.id, nodeId, filename, localPath, metadata);
+        dbService.saveImage(workspace.id, nodeId, filename, localPath, metadata, generationContext);
+        if (generationContext) {
+          console.log(`📦 Contexte de génération sauvegardé en DB pour ${filename}`);
+        }
       }
 
       return { localPath, filename };

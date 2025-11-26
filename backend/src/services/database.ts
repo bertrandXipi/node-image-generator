@@ -40,6 +40,7 @@ db.exec(`
     filename TEXT NOT NULL,
     local_path TEXT NOT NULL,
     metadata TEXT,
+    generation_context TEXT,
     created_at INTEGER NOT NULL,
     FOREIGN KEY (workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE
   );
@@ -48,6 +49,20 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_workspace_data_workspace ON workspace_data(workspace_id);
   CREATE INDEX IF NOT EXISTS idx_images_workspace ON generated_images(workspace_id);
 `);
+
+// Migration: Ajouter generation_context si elle n'existe pas
+try {
+  const columns = db.prepare("PRAGMA table_info(generated_images)").all() as any[];
+  const hasGenerationContext = columns.some((col: any) => col.name === 'generation_context');
+  
+  if (!hasGenerationContext) {
+    console.log('🔄 Migration: Ajout de la colonne generation_context...');
+    db.exec('ALTER TABLE generated_images ADD COLUMN generation_context TEXT');
+    console.log('✅ Migration terminée');
+  }
+} catch (error) {
+  console.error('❌ Erreur migration:', error);
+}
 
 // Créer le workspace "default" s'il n'existe pas
 const checkDefault = db.prepare('SELECT id FROM workspaces WHERE name = ?').get('default');
@@ -84,6 +99,7 @@ export interface GeneratedImage {
   filename: string;
   local_path: string;
   metadata: string | null;
+  generation_context: string | null;
   created_at: number;
 }
 
@@ -134,8 +150,8 @@ const stmts = {
 
   // Images
   saveImage: db.prepare(`
-    INSERT INTO generated_images (workspace_id, node_id, filename, local_path, metadata, created_at)
-    VALUES (?, ?, ?, ?, ?, ?)
+    INSERT INTO generated_images (workspace_id, node_id, filename, local_path, metadata, generation_context, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
   `),
 
   getWorkspaceImages: db.prepare(`
@@ -212,7 +228,7 @@ export const dbService = {
   },
 
   // Images
-  saveImage(workspaceId: number, nodeId: string, filename: string, localPath: string, metadata?: any): GeneratedImage {
+  saveImage(workspaceId: number, nodeId: string, filename: string, localPath: string, metadata?: any, generationContext?: any): GeneratedImage {
     const now = Date.now();
     const result = stmts.saveImage.run(
       workspaceId,
@@ -220,6 +236,7 @@ export const dbService = {
       filename,
       localPath,
       metadata ? JSON.stringify(metadata) : null,
+      generationContext ? JSON.stringify(generationContext) : null,
       now
     );
 
@@ -230,6 +247,7 @@ export const dbService = {
       filename,
       local_path: localPath,
       metadata: metadata ? JSON.stringify(metadata) : null,
+      generation_context: generationContext ? JSON.stringify(generationContext) : null,
       created_at: now
     };
   },
