@@ -230,13 +230,29 @@ export const dbService = {
   // Images
   saveImage(workspaceId: number, nodeId: string, filename: string, localPath: string, metadata?: any, generationContext?: any): GeneratedImage {
     const now = Date.now();
+    
+    // Limiter la taille du contexte (max 1MB)
+    let contextStr = null;
+    if (generationContext) {
+      try {
+        contextStr = JSON.stringify(generationContext);
+        if (contextStr.length > 1000000) { // 1MB
+          console.warn('⚠️ Contexte trop volumineux, ignoré');
+          contextStr = null;
+        }
+      } catch (error) {
+        console.error('❌ Erreur stringify contexte:', error);
+        contextStr = null;
+      }
+    }
+    
     const result = stmts.saveImage.run(
       workspaceId,
       nodeId,
       filename,
       localPath,
       metadata ? JSON.stringify(metadata) : null,
-      generationContext ? JSON.stringify(generationContext) : null,
+      contextStr,
       now
     );
 
@@ -247,7 +263,7 @@ export const dbService = {
       filename,
       local_path: localPath,
       metadata: metadata ? JSON.stringify(metadata) : null,
-      generation_context: generationContext ? JSON.stringify(generationContext) : null,
+      generation_context: contextStr,
       created_at: now
     };
   },
