@@ -269,12 +269,22 @@ export default function ImageGallery(props: ImageGalleryProps = {}) {
                 disabled={filteredImages.length === 0}
                 title={isSlideshowActive ? 'Arrêter le diaporama' : 'Démarrer le diaporama'}
               >
-                {isSlideshowActive ? '⏸️ Pause' : '▶️ Diaporama'}
+                {isSlideshowActive ? (
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <rect x="6" y="4" width="4" height="16"/>
+                    <rect x="14" y="4" width="4" height="16"/>
+                  </svg>
+                ) : (
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <polygon points="5 3 19 12 5 21 5 3"/>
+                  </svg>
+                )}
+                <span>Diaporama</span>
               </button>
               
               {isSlideshowActive && (
                 <div className="slideshow-interval-control">
-                  <label>Intervalle: {slideshowInterval}s</label>
+                  <span className="interval-label">{slideshowInterval}s</span>
                   <input 
                     type="range"
                     min="1"
