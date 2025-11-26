@@ -144,11 +144,22 @@ export default function ImageGallery(props: ImageGalleryProps = {}) {
 
   const handleRecreate = (image: ArchivedImage) => {
     console.log('🔄 handleRecreate appelé pour image:', image.id);
-    console.log('Image data:', image);
+    console.log('📦 Image complète:', image);
+    console.log('🔍 generationContext présent?', !!image.generationContext);
+    
+    if (image.generationContext) {
+      console.log('📊 Détails du contexte:', {
+        sourceNodeId: image.generationContext.sourceNodeId,
+        nodesCount: image.generationContext.connectedNodes?.length || 0,
+        edgesCount: image.generationContext.connectedEdges?.length || 0
+      });
+    }
     
     // Vérifier si on a un contexte de génération complet
-    if (image.generationContext) {
+    if (image.generationContext && image.generationContext.connectedNodes && image.generationContext.connectedNodes.length > 0) {
       console.log('✅ Contexte de génération trouvé, recréation complète');
+      console.log('🔗 Nodes connectés:', image.generationContext.connectedNodes);
+      console.log('🔗 Edges:', image.generationContext.connectedEdges);
       
       // Fermer la galerie
       handleToggle();
@@ -162,7 +173,8 @@ export default function ImageGallery(props: ImageGalleryProps = {}) {
       }));
     } else {
       // Fallback : recréation simple avec juste le prompt
-      console.log('⚠️ Pas de contexte, recréation simple');
+      console.log('⚠️ Pas de contexte complet, recréation simple');
+      console.log('ℹ️ Cette image a été générée avant la mise à jour du système de contexte');
       
       const metadata = image.prompt ? {
         prompt: image.prompt,
@@ -177,16 +189,19 @@ export default function ImageGallery(props: ImageGalleryProps = {}) {
         return;
       }
 
-      console.log('✅ Metadata préparée:', metadata);
-      
-      // Fermer la galerie
-      handleToggle();
+      // Avertir l'utilisateur que seul le node générateur sera recréé
+      if (confirm('⚠️ Cette image a été générée avant la mise à jour.\n\nSeul le node générateur avec le prompt sera recréé (sans les nodes connectés).\n\nContinuer ?')) {
+        console.log('✅ Metadata préparée:', metadata);
+        
+        // Fermer la galerie
+        handleToggle();
 
-      // Dispatch un événement custom pour créer un nouveau noeud avec le prompt
-      console.log('📤 Dispatch de l\'événement createImageNodeWithPrompt');
-      window.dispatchEvent(new CustomEvent('createImageNodeWithPrompt', {
-        detail: metadata
-      }));
+        // Dispatch un événement custom pour créer un nouveau noeud avec le prompt
+        console.log('📤 Dispatch de l\'événement createImageNodeWithPrompt');
+        window.dispatchEvent(new CustomEvent('createImageNodeWithPrompt', {
+          detail: metadata
+        }));
+      }
     }
   };
 
