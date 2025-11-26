@@ -87,15 +87,19 @@ export default function ImageGallery(props: ImageGalleryProps = {}) {
             console.error('Error parsing metadata for image:', img.id, e);
           }
 
+          const imageUrl = `/nano-images/${img.filename}`;
+          
           // Récupérer le contexte de génération depuis le store
-          const generationContext = contexts[img.id.toString()];
+          // Essayer avec l'URL d'abord, puis l'ID
+          let generationContext = contexts[imageUrl] || contexts[img.id.toString()];
+          
           if (generationContext) {
-            console.log(`✅ Contexte trouvé pour image ${img.id}`);
+            console.log(`✅ Contexte trouvé pour image ${img.id} (${img.filename})`);
           }
 
           return {
             id: img.id.toString(),
-            url: `/nano-images/${img.filename}`,
+            url: imageUrl,
             filename: img.filename,
             localPath: img.local_path,
             prompt: metadata?.prompt,

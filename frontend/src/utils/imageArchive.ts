@@ -51,13 +51,23 @@ export function archiveImage(
       console.log('⚠️ Pas de contexte fourni pour l\'archivage');
     }
     
-    // Sauvegarder le contexte dans un store séparé indexé par image ID
+    // Sauvegarder le contexte dans un store séparé indexé par URL de l'image
+    // (car l'ID change entre frontend et backend)
     if (generationContext) {
       const contextStore = localStorage.getItem('image-contexts') || '{}';
       const contexts = JSON.parse(contextStore);
-      contexts[image.id] = generationContext;
+      // Utiliser l'URL comme clé (plus stable que l'ID)
+      const contextKey = image.url || image.id;
+      contexts[contextKey] = generationContext;
+      
+      // Nettoyer les vieux contextes (garder max 100)
+      const keys = Object.keys(contexts);
+      if (keys.length > 100) {
+        keys.slice(100).forEach(k => delete contexts[k]);
+      }
+      
       localStorage.setItem('image-contexts', JSON.stringify(contexts));
-      console.log('💾 Contexte sauvegardé dans image-contexts pour:', image.id);
+      console.log('💾 Contexte sauvegardé dans image-contexts pour:', contextKey);
     }
     
     // Archivage classique (pour compatibilité)
