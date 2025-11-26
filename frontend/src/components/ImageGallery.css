@@ -386,3 +386,124 @@
   background: #dc2626;
   border-color: #dc2626;
 }
+
+/* Slideshow controls */
+.gallery-slideshow-controls {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  background: #1a1a1a;
+  border-bottom: 1px solid #333;
+}
+
+.slideshow-btn {
+  padding: 0.5rem 1rem;
+  background: #2a2a2a;
+  border: 1px solid #444;
+  border-radius: 6px;
+  color: #ccc;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.slideshow-btn:hover:not(:disabled) {
+  background: #333;
+  border-color: #555;
+  color: #fff;
+}
+
+.slideshow-btn.active {
+  background: #667eea;
+  border-color: #667eea;
+  color: #fff;
+}
+
+.slideshow-btn.active:hover {
+  background: #764ba2;
+  border-color: #764ba2;
+}
+
+.slideshow-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.slideshow-interval-control {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex: 1;
+}
+
+.slideshow-interval-control label {
+  color: #ccc;
+  font-size: 0.875rem;
+  font-weight: 500;
+  min-width: 100px;
+}
+
+.slideshow-slider {
+  flex: 1;
+  max-width: 200px;
+  height: 6px;
+  background: #2a2a2a;
+  border-radius: 3px;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.slideshow-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  background: #667eea;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.slideshow-slider::-webkit-slider-thumb:hover {
+  background: #764ba2;
+  transform: scale(1.1);
+}
+
+.slideshow-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  background: #667eea;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.slideshow-slider::-moz-range-thumb:hover {
+  background: #764ba2;
+  transform: scale(1.1);
+}
+
+.slideshow-slider::-webkit-slider-runnable-track {
+  background: linear-gradient(to right, #667eea 0%, #667eea var(--value), #2a2a2a var(--value), #2a2a2a 100%);
+  height: 6px;
+  border-radius: 3px;
+}
+
+.slideshow-slider::-moz-range-track {
+  background: #2a2a2a;
+  height: 6px;
+  border-radius: 3px;
+}
+
+.slideshow-slider::-moz-range-progress {
+  background: #667eea;
+  height: 6px;
+  border-radius: 3px;
+}

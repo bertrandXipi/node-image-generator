@@ -1,4 +1,5 @@
 import { GeneratedImage } from '@nano-banana/shared';
+import { Node, Edge } from 'reactflow';
 
 interface ArchivedImage {
   id: string;
@@ -8,12 +9,48 @@ interface ArchivedImage {
   aspectRatio: string;
   timestamp: number;
   nodeType: string;
+  // Nouveau : contexte de génération complet
+  generationContext?: {
+    sourceNodeId: string;
+    connectedNodes: Node[];
+    connectedEdges: Edge[];
+    viewport?: { x: number; y: number; zoom: number };
+  };
 }
 
-export function archiveImage(image: GeneratedImage, nodeType: string) {
+export function archiveImage(
+  image: GeneratedImage, 
+  nodeType: string,
+  sourceNodeId?: string,
+  nodes?: Node[],
+  edges?: Edge[],
+  viewport?: { x: number; y: number; zoom: number }
+) {
   try {
     const archived = localStorage.getItem('archived-images');
     const images: ArchivedImage[] = archived ? JSON.parse(archived) : [];
+    
+    // Construire le contexte de génération si les données sont fournies
+    let generationContext = undefined;
+    if (sourceNodeId && nodes && edges) {
+      // Trouver tous les nodes connectés en entrée du node source
+      const connectedEdges = edges.filter(e => e.target === sourceNodeId);
+      const connectedNodeIds = connectedEdges.map(e => e.source);
+      const connectedNodes = nodes.filter(n => connectedNodeIds.includes(n.id));
+      
+      generationContext = {
+        sourceNodeId,
+        connectedNodes,
+        connectedEdges,
+        viewport
+      };
+      
+      console.log('📦 Contexte de génération sauvegardé:', {
+        sourceNodeId,
+        connectedNodesCount: connectedNodes.length,
+        connectedEdgesCount: connectedEdges.length
+      });
+    }
     
     const newImage: ArchivedImage = {
       id: image.id,
@@ -22,7 +59,8 @@ export function archiveImage(image: GeneratedImage, nodeType: string) {
       resolution: image.metadata.resolution,
       aspectRatio: image.metadata.aspectRatio,
       timestamp: image.timestamp,
-      nodeType
+      nodeType,
+      generationContext
     };
     
     images.unshift(newImage);

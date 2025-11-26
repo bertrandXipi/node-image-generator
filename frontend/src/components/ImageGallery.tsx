@@ -28,6 +28,8 @@ export default function ImageGallery(props: ImageGalleryProps = {}) {
   const [filter, setFilter] = useState<'all' | 'text-to-image' | 'image-to-image'>('all');
   const [loading, setLoading] = useState(false);
   const [expandedPrompts, setExpandedPrompts] = useState<Set<string>>(new Set());
+  const [isSlideshowActive, setIsSlideshowActive] = useState(false);
+  const [slideshowInterval, setSlideshowInterval] = useState(3); // 3 secondes par défaut
   
   const isOpen = externalIsOpen !== undefined ? externalIsOpen : internalIsOpen;
   const handleToggle = () => {
@@ -43,6 +45,26 @@ export default function ImageGallery(props: ImageGalleryProps = {}) {
       loadImages();
     }
   }, [isOpen]);
+
+  // Gestion du diaporama
+  useEffect(() => {
+    if (!isSlideshowActive || selectedImageIndex === null) return;
+
+    const filteredImages = filter === 'all' 
+      ? images 
+      : images.filter(img => img.nodeType === filter);
+
+    if (filteredImages.length === 0) return;
+
+    const timer = setInterval(() => {
+      setSelectedImageIndex(prev => {
+        if (prev === null) return 0;
+        return (prev + 1) % filteredImages.length;
+      });
+    }, slideshowInterval * 1000);
+
+    return () => clearInterval(timer);
+  }, [isSlideshowActive, selectedImageIndex, slideshowInterval, images, filter]);
 
   const loadImages = async () => {
     setLoading(true);
@@ -122,32 +144,50 @@ export default function ImageGallery(props: ImageGalleryProps = {}) {
 
   const handleRecreate = (image: ArchivedImage) => {
     console.log('🔄 handleRecreate appelé pour image:', image.id);
-    console.log('Image data:', { prompt: image.prompt, aspectRatio: image.aspectRatio, resolution: image.resolution, url: image.url });
+    console.log('Image data:', image);
     
-    // Récupérer les metadata de l'image
-    const metadata = image.prompt ? {
-      prompt: image.prompt,
-      aspectRatio: image.aspectRatio,
-      resolution: image.resolution,
-      imageUrl: image.url
-    } : null;
+    // Vérifier si on a un contexte de génération complet
+    if (image.generationContext) {
+      console.log('✅ Contexte de génération trouvé, recréation complète');
+      
+      // Fermer la galerie
+      handleToggle();
+      
+      // Dispatch événement avec contexte complet
+      window.dispatchEvent(new CustomEvent('recreateWithContext', {
+        detail: {
+          image,
+          context: image.generationContext
+        }
+      }));
+    } else {
+      // Fallback : recréation simple avec juste le prompt
+      console.log('⚠️ Pas de contexte, recréation simple');
+      
+      const metadata = image.prompt ? {
+        prompt: image.prompt,
+        aspectRatio: image.aspectRatio,
+        resolution: image.resolution,
+        imageUrl: image.url
+      } : null;
 
-    if (!metadata || !metadata.prompt) {
-      console.error('❌ Prompt non disponible pour l\'image:', image);
-      alert('Impossible de récréer cette image : prompt non disponible');
-      return;
+      if (!metadata || !metadata.prompt) {
+        console.error('❌ Prompt non disponible pour l\'image:', image);
+        alert('Impossible de récréer cette image : prompt non disponible');
+        return;
+      }
+
+      console.log('✅ Metadata préparée:', metadata);
+      
+      // Fermer la galerie
+      handleToggle();
+
+      // Dispatch un événement custom pour créer un nouveau noeud avec le prompt
+      console.log('📤 Dispatch de l\'événement createImageNodeWithPrompt');
+      window.dispatchEvent(new CustomEvent('createImageNodeWithPrompt', {
+        detail: metadata
+      }));
     }
-
-    console.log('✅ Metadata préparée:', metadata);
-    
-    // Fermer la galerie
-    setIsOpen(false);
-
-    // Dispatch un événement custom pour créer un nouveau noeud avec le prompt
-    console.log('📤 Dispatch de l\'événement createImageNodeWithPrompt');
-    window.dispatchEvent(new CustomEvent('createImageNodeWithPrompt', {
-      detail: metadata
-    }));
   };
 
   const togglePromptExpansion = (imageId: string) => {
@@ -213,6 +253,39 @@ export default function ImageGallery(props: ImageGalleryProps = {}) {
               >
                 Image to Image ({images.filter(i => i.nodeType === 'image-to-image').length})
               </button>
+            </div>
+
+            <div className="gallery-slideshow-controls">
+              <button 
+                className={`slideshow-btn ${isSlideshowActive ? 'active' : ''}`}
+                onClick={() => {
+                  if (!isSlideshowActive && filteredImages.length > 0) {
+                    setSelectedImageIndex(0);
+                    setIsSlideshowActive(true);
+                  } else {
+                    setIsSlideshowActive(false);
+                  }
+                }}
+                disabled={filteredImages.length === 0}
+                title={isSlideshowActive ? 'Arrêter le diaporama' : 'Démarrer le diaporama'}
+              >
+                {isSlideshowActive ? '⏸️ Pause' : '▶️ Diaporama'}
+              </button>
+              
+              {isSlideshowActive && (
+                <div className="slideshow-interval-control">
+                  <label>Intervalle: {slideshowInterval}s</label>
+                  <input 
+                    type="range"
+                    min="1"
+                    max="10"
+                    step="1"
+                    value={slideshowInterval}
+                    onChange={(e) => setSlideshowInterval(Number(e.target.value))}
+                    className="slideshow-slider"
+                  />
+                </div>
+              )}
             </div>
 
             <div className="gallery-grid">
@@ -328,7 +401,10 @@ export default function ImageGallery(props: ImageGalleryProps = {}) {
         <ImageLightbox 
           images={filteredImages.map(img => img.url)}
           currentIndex={selectedImageIndex}
-          onClose={() => setSelectedImageIndex(null)}
+          onClose={() => {
+            setSelectedImageIndex(null);
+            setIsSlideshowActive(false);
+          }}
           onNavigate={(newIndex) => setSelectedImageIndex(newIndex)}
           onRecreate={() => handleRecreate(filteredImages[selectedImageIndex])}
           imageData={filteredImages[selectedImageIndex]}

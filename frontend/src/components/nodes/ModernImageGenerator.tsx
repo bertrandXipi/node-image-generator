@@ -54,8 +54,10 @@ export default function ModernImageGenerator({ data }: Props) {
     const tempData = localStorage.getItem('temp-node-data');
     if (tempData) {
       try {
-        const { prompt: savedPrompt, aspectRatio: savedAspectRatio, resolution: savedResolution, imageUrl: savedImageUrl } = JSON.parse(tempData);
+        const parsedData = JSON.parse(tempData);
+        const { prompt: savedPrompt, aspectRatio: savedAspectRatio, resolution: savedResolution, imageUrl: savedImageUrl } = parsedData;
         console.log('📥 Chargement des données pour recréation:', { savedPrompt, savedAspectRatio, savedResolution, savedImageUrl });
+        
         if (savedPrompt) setPrompt(savedPrompt);
         if (savedAspectRatio) setAspectRatio(savedAspectRatio);
         if (savedResolution) setResolution(savedResolution);
@@ -83,7 +85,7 @@ export default function ModernImageGenerator({ data }: Props) {
         console.error('Error loading temp node data:', e);
       }
     }
-  }, []);
+  }, [data.id, updateNodeData]);
 
   // Initialiser le prompt depuis les outputs si présent (pour Text Iterator)
   useEffect(() => {
@@ -279,7 +281,7 @@ export default function ModernImageGenerator({ data }: Props) {
 
                 result.images.forEach(img => {
                   import('../../utils/imageArchive').then(({ archiveImage }) => {
-                    archiveImage(img, data.type);
+                    archiveImage(img, data.type, nodeToGenerate, nodes, edges);
                   });
                 });
 
@@ -351,7 +353,7 @@ export default function ModernImageGenerator({ data }: Props) {
           
           result.images.forEach(img => {
             import('../../utils/imageArchive').then(({ archiveImage }) => {
-              archiveImage(img, data.type);
+              archiveImage(img, data.type, data.id, nodes, edges);
             });
           });
         } else {

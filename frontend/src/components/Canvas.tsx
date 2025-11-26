@@ -65,18 +65,115 @@ export default function Canvas() {
   useEffect(() => {
     const handleCreateNodeWithPrompt = (event: CustomEvent) => {
       const { prompt, aspectRatio, resolution, imageUrl } = event.detail;
-      console.log('🔄 Recréation d\'un node avec prompt:', { prompt, aspectRatio, resolution, imageUrl });
+      console.log('🔄 Canvas: Événement createImageNodeWithPrompt reçu');
+      console.log('📦 Données reçues:', { prompt, aspectRatio, resolution, imageUrl });
 
       // Créer un nouveau node et stocker les données initiales dans localStorage temporairement
       const tempData = { prompt, aspectRatio, resolution, imageUrl };
       localStorage.setItem('temp-node-data', JSON.stringify(tempData));
+      console.log('💾 Données stockées dans localStorage');
       
       // Créer le node
+      console.log('➕ Création du node TEXT_TO_IMAGE');
       useFlowStore.getState().addNode(NodeType.TEXT_TO_IMAGE);
+      console.log('✅ Node créé');
     };
 
+    const handleRecreateWithContext = (event: CustomEvent) => {
+      const { image, context } = event.detail;
+      console.log('🔄 Canvas: Événement recreateWithContext reçu');
+      console.log('📦 Contexte complet:', context);
+
+      const { connectedNodes, connectedEdges, sourceNodeId } = context;
+      
+      // Calculer la position de départ (décalage par rapport à l'original)
+      const baseX = 100;
+      const baseY = 100;
+      
+      // Map pour stocker les anciens IDs vers les nouveaux IDs
+      const nodeIdMap = new Map<string, string>();
+      
+      // 1. Recréer tous les nodes connectés
+      connectedNodes.forEach((node: any, index: number) => {
+        const newNodeId = `node-${Date.now()}-${index}`;
+        nodeIdMap.set(node.id, newNodeId);
+        
+        const newNode = {
+          ...node,
+          id: newNodeId,
+          position: {
+            x: baseX + node.position.x,
+            y: baseY + node.position.y
+          },
+          data: {
+            ...node.data,
+            id: newNodeId
+          }
+        };
+        
+        useFlowStore.setState(state => ({
+          nodes: [...state.nodes, newNode]
+        }));
+      });
+      
+      // 2. Créer le node générateur principal
+      const generatorNodeId = `node-${Date.now()}-generator`;
+      nodeIdMap.set(sourceNodeId, generatorNodeId);
+      
+      // Stocker les données du prompt pour le node générateur
+      const tempData = {
+        prompt: image.prompt,
+        aspectRatio: image.aspectRatio,
+        resolution: image.resolution,
+        imageUrl: image.url
+      };
+      localStorage.setItem('temp-node-data', JSON.stringify(tempData));
+      
+      // Trouver la position du node source original
+      const sourceNode = connectedNodes.find((n: any) => 
+        connectedEdges.some((e: any) => e.target === sourceNodeId && e.source === n.id)
+      );
+      const generatorX = sourceNode ? baseX + sourceNode.position.x + 400 : baseX + 400;
+      const generatorY = sourceNode ? baseY + sourceNode.position.y : baseY;
+      
+      useFlowStore.getState().addNode(NodeType.TEXT_TO_IMAGE, { x: generatorX, y: generatorY });
+      
+      // 3. Attendre que le node soit créé puis recréer les edges
+      setTimeout(() => {
+        const allNodes = useFlowStore.getState().nodes;
+        const newGeneratorNode = allNodes[allNodes.length - 1];
+        
+        if (newGeneratorNode) {
+          nodeIdMap.set(sourceNodeId, newGeneratorNode.id);
+          
+          // Recréer les edges avec les nouveaux IDs
+          connectedEdges.forEach((edge: any) => {
+            const newEdge = {
+              ...edge,
+              id: `edge-${Date.now()}-${Math.random()}`,
+              source: nodeIdMap.get(edge.source) || edge.source,
+              target: newGeneratorNode.id
+            };
+            
+            useFlowStore.setState(state => ({
+              edges: [...state.edges, newEdge]
+            }));
+          });
+          
+          console.log('✅ Contexte complet recréé avec', connectedNodes.length, 'nodes et', connectedEdges.length, 'edges');
+        }
+      }, 100);
+    };
+
+    console.log('👂 Canvas: Écoute des événements de recréation');
     window.addEventListener('createImageNodeWithPrompt', handleCreateNodeWithPrompt as EventListener);
-    return () => window.removeEventListener('createImageNodeWithPrompt', handleCreateNodeWithPrompt as EventListener);
+    window.addEventListener('recreateWithContext', handleRecreateWithContext as EventListener);
+    
+    return () => {
+      console.log('🔇 Canvas: Arrêt de l\'écoute des événements');
+      window.removeEventListener('createImageNodeWithPrompt', handleCreateNodeWithPrompt as EventListener);
+      window.removeEventListener('recreateWithContext', handleRecreateWithContext as EventListener);
+    };
   }, []);
 
   // Gérer la suppression par clavier et undo/redo
