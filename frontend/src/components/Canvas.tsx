@@ -220,6 +220,74 @@ export default function Canvas() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [selectedNodes, undo, redo]);
 
+  // Gérer le paste d'images sur le canvas
+  useEffect(() => {
+    const handlePaste = async (event: ClipboardEvent) => {
+      // Ignorer si on est dans un input/textarea
+      const target = event.target as HTMLElement;
+      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') {
+        return;
+      }
+
+      const items = event.clipboardData?.items;
+      if (!items) return;
+
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].type.startsWith('image/')) {
+          const file = items[i].getAsFile();
+          if (file) {
+            event.preventDefault();
+            console.log('🖼️ Image collée sur le canvas, création d\'un node média');
+            
+            // Créer un node média au centre de la vue
+            const centerX = (-viewport.x + window.innerWidth / 2) / viewport.zoom;
+            const centerY = (-viewport.y + window.innerHeight / 2) / viewport.zoom;
+            
+            const { addNode, updateNodeData } = useFlowStore.getState();
+            addNode(NodeType.MEDIA, { x: centerX - 140, y: centerY - 150 });
+            
+            // Attendre que le node soit créé puis uploader l'image
+            setTimeout(async () => {
+              const allNodes = useFlowStore.getState().nodes;
+              const newNode = allNodes[allNodes.length - 1];
+              
+              if (newNode) {
+                try {
+                  const { uploadImage } = await import('../services/api');
+                  const result = await uploadImage(file);
+                  const fullUrl = result.url.startsWith('http') ? result.url : `http://localhost:3001${result.url}`;
+                  
+                  updateNodeData(newNode.id, {
+                    outputs: [{
+                      id: Date.now().toString(),
+                      url: fullUrl,
+                      thumbnail: fullUrl,
+                      metadata: {
+                        resolution: '2K' as any,
+                        aspectRatio: '1:1' as any,
+                        generationTime: 0,
+                        modelVersion: 'paste'
+                      },
+                      timestamp: Date.now()
+                    }]
+                  });
+                  
+                  console.log('✅ Image uploadée et node média créé');
+                } catch (error) {
+                  console.error('❌ Erreur upload image:', error);
+                }
+              }
+            }, 100);
+          }
+          break;
+        }
+      }
+    };
+
+    window.addEventListener('paste', handlePaste);
+    return () => window.removeEventListener('paste', handlePaste);
+  }, [viewport]);
+
   const handleDeleteSelected = () => {
     // Supprimer les nodes
     onNodesChange(
