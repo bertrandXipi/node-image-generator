@@ -147,9 +147,12 @@ export default function ImageGallery() {
     });
   };
 
-  const copyPrompt = (prompt: string) => {
+  const [copiedPromptId, setCopiedPromptId] = useState<string | null>(null);
+
+  const copyPrompt = (prompt: string, imageId: string) => {
     navigator.clipboard.writeText(prompt).then(() => {
-      alert('Prompt copié dans le presse-papier!');
+      setCopiedPromptId(imageId);
+      setTimeout(() => setCopiedPromptId(null), 2000); // Retirer la coche après 2 secondes
     }).catch(err => {
       console.error('Erreur lors de la copie:', err);
     });
@@ -246,17 +249,23 @@ export default function ImageGallery() {
                               </button>
                             )}
                             <button 
-                              className="prompt-action-btn copy-btn"
+                              className={`prompt-action-btn copy-btn ${copiedPromptId === image.id ? 'copied' : ''}`}
                               onClick={(e) => {
                                 e.stopPropagation();
-                                copyPrompt(image.prompt!);
+                                copyPrompt(image.prompt!, image.id);
                               }}
                               title="Copier le prompt"
                             >
-                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
-                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
-                              </svg>
+                              {copiedPromptId === image.id ? (
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                                  <polyline points="20 6 9 17 4 12"/>
+                                </svg>
+                              ) : (
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                                </svg>
+                              )}
                             </button>
                           </div>
                         </div>
