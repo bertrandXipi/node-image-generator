@@ -15,13 +15,28 @@ interface ArchivedImage {
   nodeType: string;
 }
 
-export default function ImageGallery() {
-  const [isOpen, setIsOpen] = useState(false);
+interface ImageGalleryProps {
+  isOpen?: boolean;
+  onToggle?: () => void;
+}
+
+export default function ImageGallery(props: ImageGalleryProps = {}) {
+  const { isOpen: externalIsOpen, onToggle } = props;
+  const [internalIsOpen, setInternalIsOpen] = useState(false);
   const [images, setImages] = useState<ArchivedImage[]>([]);
   const [selectedImageIndex, setSelectedImageIndex] = useState<number | null>(null);
   const [filter, setFilter] = useState<'all' | 'text-to-image' | 'image-to-image'>('all');
   const [loading, setLoading] = useState(false);
   const [expandedPrompts, setExpandedPrompts] = useState<Set<string>>(new Set());
+  
+  const isOpen = externalIsOpen !== undefined ? externalIsOpen : internalIsOpen;
+  const handleToggle = () => {
+    if (onToggle) {
+      onToggle();
+    } else {
+      setInternalIsOpen(!internalIsOpen);
+    }
+  };
 
   useEffect(() => {
     if (isOpen) {
@@ -164,17 +179,19 @@ export default function ImageGallery() {
 
   return (
     <>
-      <button className="gallery-toggle" onClick={() => setIsOpen(!isOpen)}>
-        🖼️ Archive ({images.length})
-      </button>
+      {!onToggle && (
+        <button className="gallery-toggle" onClick={handleToggle}>
+          🖼️ Archive ({images.length})
+        </button>
+      )}
 
       {isOpen && (
         <div className="gallery-modal">
-          <div className="gallery-overlay" onClick={() => setIsOpen(false)} />
+          <div className="gallery-overlay" onClick={handleToggle} />
           <div className="gallery-content">
             <div className="gallery-header">
               <h2>📁 Archive des images</h2>
-              <button className="gallery-close" onClick={() => setIsOpen(false)}>✕</button>
+              <button className="gallery-close" onClick={handleToggle}>✕</button>
             </div>
 
             <div className="gallery-filters">
@@ -195,9 +212,6 @@ export default function ImageGallery() {
                 onClick={() => setFilter('image-to-image')}
               >
                 Image to Image ({images.filter(i => i.nodeType === 'image-to-image').length})
-              </button>
-              <button className="clear-all-btn" onClick={handleClearAll}>
-                🗑️ Tout supprimer
               </button>
             </div>
 

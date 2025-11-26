@@ -68,7 +68,7 @@ export default function NodeToolbar({ nodeId, position }: Props) {
       style={{
         position: 'absolute',
         left: `${position.x}px`,
-        top: `${position.y - 90}px`,
+        top: `${position.y - 55}px`,
         zIndex: 1000
       }}
     >

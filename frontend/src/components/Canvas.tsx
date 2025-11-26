@@ -5,14 +5,11 @@ import { useFlowStore } from '../store/useFlowStore';
 import { useHistoryStore } from '../store/useHistoryStore';
 import CustomNode from './nodes/CustomNode';
 import CustomEdge from './edges/CustomEdge';
-import RightMenu from './RightMenu';
-import WorkspacePanel from './panels/WorkspacePanel';
-import TemplatesPanel from './panels/TemplatesPanel';
-import GalleryPanel from './panels/GalleryPanel';
 import ExecutionControls from './ExecutionControls';
 import NodeToolbar from './NodeToolbar';
 import MultiSelectionToolbar from './MultiSelectionToolbar';
 import ImageModal from './ImageModal';
+import NodeCreationMenu from './NodeCreationMenu';
 import './Canvas.css';
 
 const nodeTypes = {
@@ -27,12 +24,12 @@ export default function Canvas() {
   const { nodes, edges, onNodesChange, onEdgesChange, onConnect } = useFlowStore();
   const { saveState, undo, redo } = useHistoryStore();
   const [selectedNodes, setSelectedNodes] = useState<string[]>([]);
-  const [showWorkspace, setShowWorkspace] = useState(false);
-  const [showTemplates, setShowTemplates] = useState(false);
-  const [showGallery, setShowGallery] = useState(false);
   const viewport = useViewport();
   const lastSaveRef = useRef<string>('');
   const [connectionInProgress, setConnectionInProgress] = useState<{ nodeId: string; handleType: string; handleId?: string } | null>(null);
+  const [showNodeMenu, setShowNodeMenu] = useState(false);
+  const [nodeMenuPosition, setNodeMenuPosition] = useState({ x: 0, y: 0 });
+  const [pendingConnection, setPendingConnection] = useState<{ sourceNodeId: string; sourceHandleId?: string; position: { x: number; y: number } } | null>(null);
 
   const onDragOver = useCallback((event: React.DragEvent) => {
     event.preventDefault();
@@ -284,10 +281,57 @@ export default function Canvas() {
           });
         }, 100);
       }
+    } else {
+      // Pour les autres nodes, afficher le menu de sélection
+      const reactFlowBounds = event.target.closest('.react-flow');
+      if (reactFlowBounds) {
+        const rect = reactFlowBounds.getBoundingClientRect();
+        const mouseX = event.clientX - rect.left;
+        const mouseY = event.clientY - rect.top;
+        
+        // Convertir en coordonnées du canvas
+        const canvasX = (mouseX - viewport.x) / viewport.zoom;
+        const canvasY = (mouseY - viewport.y) / viewport.zoom;
+        
+        // Afficher le menu à la position de la souris (coordonnées écran)
+        setNodeMenuPosition({ x: event.clientX, y: event.clientY });
+        setPendingConnection({
+          sourceNodeId: connectionInProgress.nodeId,
+          sourceHandleId: connectionInProgress.handleId,
+          position: { x: canvasX, y: canvasY }
+        });
+        setShowNodeMenu(true);
+      }
     }
     
     setConnectionInProgress(null);
   }, [connectionInProgress, nodes, viewport, onConnect]);
+
+  const handleNodeSelection = useCallback((nodeType: NodeType) => {
+    if (!pendingConnection) return;
+    
+    const { addNode } = useFlowStore.getState();
+    
+    // Créer le node à la position
+    addNode(nodeType, pendingConnection.position);
+    
+    // Attendre que le node soit créé puis le connecter
+    setTimeout(() => {
+      const allNodes = useFlowStore.getState().nodes;
+      const newNode = allNodes[allNodes.length - 1];
+      
+      if (newNode) {
+        onConnect({
+          source: pendingConnection.sourceNodeId,
+          sourceHandle: pendingConnection.sourceHandleId || null,
+          target: newNode.id,
+          targetHandle: 'text-input'
+        });
+      }
+    }, 50);
+    
+    setPendingConnection(null);
+  }, [pendingConnection, onConnect]);
 
   return (
     <div className="canvas-container">
@@ -310,7 +354,7 @@ export default function Canvas() {
         selectionOnDrag
         panOnDrag={[1, 2]}
         multiSelectionKeyCode="Shift"
-        selectionMode="partial"
+        selectionMode={'partial' as any}
       >
         <Background color="#333" gap={16} />
         <Controls />
@@ -341,18 +385,21 @@ export default function Canvas() {
         <MultiSelectionToolbar selectedNodeIds={selectedNodes} />
       )}
 
-      <RightMenu
-        onOpenWorkspace={() => setShowWorkspace(!showWorkspace)}
-        onOpenTemplates={() => setShowTemplates(!showTemplates)}
-        onOpenGallery={() => setShowGallery(!showGallery)}
-      />
 
-      <WorkspacePanel isOpen={showWorkspace} onClose={() => setShowWorkspace(false)} />
-      <TemplatesPanel isOpen={showTemplates} onClose={() => setShowTemplates(false)} />
-      <GalleryPanel isOpen={showGallery} onClose={() => setShowGallery(false)} />
       
       <ExecutionControls />
       <ImageModal />
+      
+      {showNodeMenu && (
+        <NodeCreationMenu
+          position={nodeMenuPosition}
+          onSelectNode={handleNodeSelection}
+          onClose={() => {
+            setShowNodeMenu(false);
+            setPendingConnection(null);
+          }}
+        />
+      )}
     </div>
   );
 }
