@@ -6,12 +6,14 @@ const API_BASE = '/api';
 export async function generateImage(
   request: GenerateImageRequest,
   workspaceName?: string,
-  nodeId?: string
+  nodeId?: string,
+  generationContext?: any
 ): Promise<GenerateImageResponse> {
   const response = await axios.post<GenerateImageResponse>(`${API_BASE}/generate`, {
     ...request,
     workspaceName,
-    nodeId
+    nodeId,
+    generationContext
   });
   return response.data;
 }

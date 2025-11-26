@@ -73,25 +73,24 @@ export default function ImageGallery(props: ImageGalleryProps = {}) {
       const response = await api.getWorkspaceImages(currentWorkspace);
 
       if (response.success && response.images) {
-        // Charger les contextes depuis localStorage
-        const contextStore = localStorage.getItem('image-contexts') || '{}';
-        const contexts = JSON.parse(contextStore);
-        console.log('📦 Contextes chargés:', Object.keys(contexts).length);
-        
         // Convertir les images de la base de données vers le format ArchivedImage
         const formattedImages = response.images.map((img: any) => {
           let metadata = null;
+          let generationContext = null;
+          
           try {
             metadata = img.metadata ? (typeof img.metadata === 'string' ? JSON.parse(img.metadata) : img.metadata) : null;
           } catch (e) {
             console.error('Error parsing metadata for image:', img.id, e);
           }
 
+          try {
+            generationContext = img.generation_context ? (typeof img.generation_context === 'string' ? JSON.parse(img.generation_context) : img.generation_context) : null;
+          } catch (e) {
+            console.error('Error parsing generation_context for image:', img.id, e);
+          }
+
           const imageUrl = `/nano-images/${img.filename}`;
-          
-          // Récupérer le contexte de génération depuis le store
-          // Essayer avec l'URL d'abord, puis l'ID
-          let generationContext = contexts[imageUrl] || contexts[img.id.toString()];
           
           if (generationContext) {
             console.log(`✅ Contexte trouvé pour image ${img.id} (${img.filename})`);
@@ -107,13 +106,14 @@ export default function ImageGallery(props: ImageGalleryProps = {}) {
             aspectRatio: metadata?.aspectRatio || '1:1',
             timestamp: img.created_at,
             nodeType: metadata?.nodeType || 'text-to-image',
-            generationContext // Ajouter le contexte
+            generationContext // Contexte depuis la DB
           };
         });
 
         setImages(formattedImages.sort((a, b) => b.timestamp - a.timestamp));
         console.log(`✅ ${formattedImages.length} images chargées depuis l'API`);
-        console.log('Exemple d\'image avec metadata:', formattedImages[0]);
+        const withContext = formattedImages.filter(img => img.generationContext).length;
+        console.log(`📦 ${withContext} images avec contexte de génération`);
       }
     } catch (error) {
       console.error('Error loading images from API:', error);
@@ -159,27 +159,46 @@ export default function ImageGallery(props: ImageGalleryProps = {}) {
   };
 
   const handleRecreate = (image: ArchivedImage) => {
-    console.log('🔄 Recréation simple (contexte désactivé)');
+    console.log('🔄 handleRecreate appelé pour image:', image.id);
     
-    const metadata = image.prompt ? {
-      prompt: image.prompt,
-      aspectRatio: image.aspectRatio,
-      resolution: image.resolution,
-      imageUrl: image.url
-    } : null;
+    // Vérifier si on a un contexte de génération complet
+    if (image.generationContext && image.generationContext.connectedNodes && image.generationContext.connectedNodes.length > 0) {
+      console.log('✅ Contexte trouvé, recréation complète du graphe');
+      
+      // Fermer la galerie
+      handleToggle();
+      
+      // Dispatch événement avec contexte complet
+      window.dispatchEvent(new CustomEvent('recreateWithContext', {
+        detail: {
+          image,
+          context: image.generationContext
+        }
+      }));
+    } else {
+      // Fallback : recréation simple
+      console.log('⚠️ Pas de contexte, recréation simple');
+      
+      const metadata = image.prompt ? {
+        prompt: image.prompt,
+        aspectRatio: image.aspectRatio,
+        resolution: image.resolution,
+        imageUrl: image.url
+      } : null;
 
-    if (!metadata || !metadata.prompt) {
-      alert('Impossible de récréer cette image : prompt non disponible');
-      return;
+      if (!metadata || !metadata.prompt) {
+        alert('Impossible de récréer cette image : prompt non disponible');
+        return;
+      }
+
+      // Fermer la galerie
+      handleToggle();
+
+      // Créer un nouveau node avec le prompt
+      window.dispatchEvent(new CustomEvent('createImageNodeWithPrompt', {
+        detail: metadata
+      }));
     }
-
-    // Fermer la galerie
-    handleToggle();
-
-    // Créer un nouveau node avec le prompt
-    window.dispatchEvent(new CustomEvent('createImageNodeWithPrompt', {
-      detail: metadata
-    }));
   };
 
   const togglePromptExpansion = (imageId: string) => {

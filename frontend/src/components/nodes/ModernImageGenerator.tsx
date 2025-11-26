@@ -3,6 +3,7 @@ import { TextToImageData, AspectRatio, Resolution } from '@nano-banana/shared';
 import { useFlowStore } from '../../store/useFlowStore';
 import { useImageModal } from '../../store/useImageModal';
 import { generateImage, uploadImage } from '../../services/api';
+import { captureGenerationContext } from '../../utils/generationContext';
 import './ModernImageGenerator.css';
 
 // Accès direct au store pour la sauvegarde immédiate
@@ -254,6 +255,9 @@ export default function ModernImageGenerator({ data }: Props) {
           setTimeout(() => {
             console.log(`🚀 Lancement génération ${index + 1}/${nodesToGenerate.length} pour ${nodeToGenerate}`);
             
+            // Capturer le contexte de génération
+            const context = captureGenerationContext(nodeToGenerate, nodes, edges);
+            
             generateImage(
               {
                 nodeType: data.type,
@@ -266,7 +270,8 @@ export default function ModernImageGenerator({ data }: Props) {
                 }
               },
               currentWorkspace,
-              nodeToGenerate
+              nodeToGenerate,
+              context
             ).then(result => {
               console.log(`📥 Réponse API pour ${nodeToGenerate}:`, result);
               
@@ -279,11 +284,7 @@ export default function ModernImageGenerator({ data }: Props) {
                   generationFailed: false
                 });
 
-                result.images.forEach(img => {
-                  import('../../utils/imageArchive').then(({ archiveImage }) => {
-                    archiveImage(img, data.type, nodeToGenerate, nodes, edges);
-                  });
-                });
+                // Plus besoin d'archiver - le contexte est sauvegardé en DB
 
                 // Sauvegarder après chaque génération
                 flowStore.getState().saveWorkspace(currentWorkspace);
@@ -322,6 +323,8 @@ export default function ModernImageGenerator({ data }: Props) {
       } else {
         // Génération simple
         const currentWorkspace = localStorage.getItem('current-workspace') || 'default';
+        const context = captureGenerationContext(data.id, nodes, edges);
+        
         const result = await generateImage(
           {
             nodeType: data.type,
@@ -334,7 +337,8 @@ export default function ModernImageGenerator({ data }: Props) {
             }
           },
           currentWorkspace,
-          data.id
+          data.id,
+          context
         );
 
         console.log('📥 Réponse API:', result);
@@ -351,11 +355,7 @@ export default function ModernImageGenerator({ data }: Props) {
           const currentWorkspace = localStorage.getItem('current-workspace') || 'default';
           flowStore.getState().saveWorkspace(currentWorkspace);
           
-          result.images.forEach(img => {
-            import('../../utils/imageArchive').then(({ archiveImage }) => {
-              archiveImage(img, data.type, data.id, nodes, edges);
-            });
-          });
+          // Plus besoin d'archiver - le contexte est sauvegardé en DB
         } else {
           // Erreur de génération (censure ou autre)
           const errorMsg = result.error || 'Image generation failed - Content may have been blocked';
