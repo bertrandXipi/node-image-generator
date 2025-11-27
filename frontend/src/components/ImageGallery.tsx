@@ -265,8 +265,8 @@ export default function ImageGallery(props: ImageGalleryProps = {}) {
     }
   };
 
-  const createMediaNode = (image: ArchivedImage) => {
-    console.log('🖼️ ImageGallery: Création node media', image);
+  const createMediaNode = (image: ArchivedImage, skipDispatch = false) => {
+    console.log('🖼️ ImageGallery: Création node media', image, 'skipDispatch:', skipDispatch);
     
     // Fermer la lightbox si ouverte
     setSelectedImageIndex(null);
@@ -274,13 +274,15 @@ export default function ImageGallery(props: ImageGalleryProps = {}) {
     // Fermer la galerie
     handleToggle();
     
-    // Créer le node
-    window.dispatchEvent(new CustomEvent('createMediaNode', {
-      detail: {
-        imageUrl: image.url,
-        filename: image.filename || 'image.png'
-      }
-    }));
+    // Créer le node seulement si pas déjà dispatché
+    if (!skipDispatch) {
+      window.dispatchEvent(new CustomEvent('createMediaNode', {
+        detail: {
+          imageUrl: image.url,
+          filename: image.filename || 'image.png'
+        }
+      }));
+    }
   };
 
   const filteredImages = filter === 'all' 
@@ -516,7 +518,11 @@ export default function ImageGallery(props: ImageGalleryProps = {}) {
           onNavigate={(newIndex) => setSelectedImageIndex(newIndex)}
           onRecreate={() => handleRecreate(filteredImages[selectedImageIndex])}
           imageData={filteredImages[selectedImageIndex]}
-          onCreateMediaNode={() => createMediaNode(filteredImages[selectedImageIndex])}
+          onCreateMediaNode={() => {
+            // Fermer lightbox et galerie sans dispatcher (l'événement sera dispatché par extractAndCreateNode)
+            setSelectedImageIndex(null);
+            handleToggle();
+          }}
         />
       )}
     </>

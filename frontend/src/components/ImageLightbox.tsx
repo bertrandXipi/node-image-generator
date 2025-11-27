@@ -30,10 +30,8 @@ export default function ImageLightbox({ images, currentIndex = 0, imageUrl, onCl
 
   const handleCreateMediaNode = () => {
     if (onCreateMediaNode) {
-      // Utiliser la fonction passée en prop (qui ferme tout)
       onCreateMediaNode();
     } else {
-      // Fallback : comportement par défaut
       console.log('🖼️ ImageLightbox: Création node media', currentImageUrl);
       onClose();
       window.dispatchEvent(new CustomEvent('createMediaNode', {
@@ -44,6 +42,54 @@ export default function ImageLightbox({ images, currentIndex = 0, imageUrl, onCl
       }));
     }
   };
+
+  const extractAndCreateNode = async () => {
+    if (!imageRef.current) return;
+    
+    const img = imageRef.current;
+    const rect = img.getBoundingClientRect();
+    
+    // Coordonnées de la sélection
+    const x1 = Math.min(selectionStart.x, selectionEnd.x);
+    const y1 = Math.min(selectionStart.y, selectionEnd.y);
+    const width = Math.abs(selectionEnd.x - selectionStart.x);
+    const height = Math.abs(selectionEnd.y - selectionStart.y);
+    
+    // Conversion en coordonnées image réelle
+    const scaleX = img.naturalWidth / rect.width;
+    const scaleY = img.naturalHeight / rect.height;
+    
+    const sx = x1 * scaleX;
+    const sy = y1 * scaleY;
+    const sw = width * scaleX;
+    const sh = height * scaleY;
+    
+    // Extraction via canvas
+    const canvas = document.createElement('canvas');
+    canvas.width = sw;
+    canvas.height = sh;
+    const ctx = canvas.getContext('2d');
+    
+    if (!ctx) return;
+    
+    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+    const croppedUrl = canvas.toDataURL('image/png');
+    
+    // Dispatcher l'événement
+    window.dispatchEvent(new CustomEvent('createMediaNode', {
+      detail: {
+        imageUrl: croppedUrl,
+        filename: 'cropped-image.png'
+      }
+    }));
+    
+    // Fermer toutes les modales
+    if (onCreateMediaNode) {
+      onCreateMediaNode();
+    } else {
+      onClose();
+    }
+  };
   const imagesList = images || (imageUrl ? [imageUrl] : []);
   const currentImageIndex = currentIndex;
   const currentImageUrl = imagesList[currentImageIndex] || imageUrl || '';
@@ -52,10 +98,18 @@ export default function ImageLightbox({ images, currentIndex = 0, imageUrl, onCl
   const [isDragging, setIsDragging] = useState(false);
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
   const imageRef = useRef<HTMLImageElement>(null);
+  
+  // Sélection de zone
+  const [isSelecting, setIsSelecting] = useState(false);
+  const [selectionStart, setSelectionStart] = useState({ x: 0, y: 0 });
+  const [selectionEnd, setSelectionEnd] = useState({ x: 0, y: 0 });
+  const [shiftPressed, setShiftPressed] = useState(false);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Shift') {
+        setShiftPressed(true);
+      } else if (e.key === 'Escape') {
         onClose();
       } else if (e.key === 'ArrowLeft' && onNavigate && currentImageIndex > 0) {
         onNavigate(currentImageIndex - 1);
@@ -65,8 +119,19 @@ export default function ImageLightbox({ images, currentIndex = 0, imageUrl, onCl
         handleReset();
       }
     };
+    
+    const handleKeyUp = (e: KeyboardEvent) => {
+      if (e.key === 'Shift') {
+        setShiftPressed(false);
+      }
+    };
+    
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
+    };
   }, [onClose, onNavigate, currentImageIndex, imagesList.length]);
 
   const handleWheel = (e: React.WheelEvent) => {
@@ -82,7 +147,20 @@ export default function ImageLightbox({ images, currentIndex = 0, imageUrl, onCl
   };
 
   const handleMouseDown = (e: React.MouseEvent) => {
-    if (zoom > 1) {
+    if (e.shiftKey && imageRef.current) {
+      // Mode sélection (avec Shift)
+      const rect = imageRef.current.getBoundingClientRect();
+      setIsSelecting(true);
+      setSelectionStart({
+        x: e.clientX - rect.left,
+        y: e.clientY - rect.top
+      });
+      setSelectionEnd({
+        x: e.clientX - rect.left,
+        y: e.clientY - rect.top
+      });
+    } else if (zoom > 1) {
+      // Mode drag (sans Shift)
       setIsDragging(true);
       setDragStart({
         x: e.clientX - position.x,
@@ -92,7 +170,13 @@ export default function ImageLightbox({ images, currentIndex = 0, imageUrl, onCl
   };
 
   const handleMouseMove = (e: React.MouseEvent) => {
-    if (isDragging && zoom > 1) {
+    if (isSelecting && imageRef.current) {
+      const rect = imageRef.current.getBoundingClientRect();
+      setSelectionEnd({
+        x: e.clientX - rect.left,
+        y: e.clientY - rect.top
+      });
+    } else if (isDragging && zoom > 1) {
       setPosition({
         x: e.clientX - dragStart.x,
         y: e.clientY - dragStart.y
@@ -100,8 +184,20 @@ export default function ImageLightbox({ images, currentIndex = 0, imageUrl, onCl
     }
   };
 
-  const handleMouseUp = () => {
-    setIsDragging(false);
+  const handleMouseUp = async () => {
+    if (isSelecting) {
+      const width = Math.abs(selectionEnd.x - selectionStart.x);
+      const height = Math.abs(selectionEnd.y - selectionStart.y);
+      
+      // Seuil minimum 30x30px
+      if (width >= 30 && height >= 30) {
+        await extractAndCreateNode();
+      }
+      
+      setIsSelecting(false);
+    } else if (isDragging) {
+      setIsDragging(false);
+    }
   };
 
   const handleReset = () => {
@@ -163,17 +259,45 @@ export default function ImageLightbox({ images, currentIndex = 0, imageUrl, onCl
           </>
         )}
 
-        <div className="lightbox-image-wrapper">
+        <div 
+          className={`lightbox-image-wrapper ${zoom > 1 ? 'zoomed' : ''}`}
+          style={{ 
+            cursor: isSelecting ? 'crosshair' : 
+                    shiftPressed ? 'crosshair' :
+                    isDragging ? 'grabbing' : 
+                    zoom > 1 ? 'grab' : 'default' 
+          }}
+          title={shiftPressed ? "Mode sélection - Cliquez et glissez" : "Maintenez Shift pour sélectionner une zone"}
+        >
           <img
             ref={imageRef}
             src={currentImageUrl}
             alt="Generated"
             style={{
               transform: `scale(${zoom}) translate(${position.x / zoom}px, ${position.y / zoom}px)`,
-              transition: isDragging ? 'none' : 'transform 0.1s ease-out'
+              transition: isDragging ? 'none' : 'transform 0.1s ease-out',
+              display: 'block'
             }}
             draggable={false}
+            crossOrigin="anonymous"
           />
+          
+          {isSelecting && (
+            <div
+              className="selection-overlay"
+              style={{
+                position: 'fixed',
+                left: Math.min(selectionStart.x, selectionEnd.x) + (imageRef.current?.getBoundingClientRect().left || 0),
+                top: Math.min(selectionStart.y, selectionEnd.y) + (imageRef.current?.getBoundingClientRect().top || 0),
+                width: Math.abs(selectionEnd.x - selectionStart.x),
+                height: Math.abs(selectionEnd.y - selectionStart.y)
+              }}
+            >
+              <div className="selection-dimensions">
+                {Math.round(Math.abs(selectionEnd.x - selectionStart.x))} × {Math.round(Math.abs(selectionEnd.y - selectionStart.y))} px
+              </div>
+            </div>
+          )}
         </div>
         
         {/* Image counter */}

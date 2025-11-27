@@ -26,11 +26,41 @@
   position: relative;
   max-width: 90vw;
   max-height: 70vh;
-  overflow: hidden;
+  overflow: visible;
   border-radius: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
+  cursor: crosshair;
+}
+
+.lightbox-image-wrapper.zoomed {
+  cursor: grab;
+}
+
+.lightbox-image-wrapper.zoomed:active {
+  cursor: grabbing;
+}
+
+.selection-overlay {
+  position: absolute;
+  border: 3px solid #667eea;
+  background: rgba(102, 126, 234, 0.25);
+  pointer-events: none;
+  z-index: 10000;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.3);
+}
+
+.selection-dimensions {
+  position: absolute;
+  top: -25px;
+  right: 0;
+  background: rgba(0, 0, 0, 0.8);
+  color: white;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  white-space: nowrap;
 }
 
 .lightbox-content img {

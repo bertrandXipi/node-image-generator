@@ -197,6 +197,7 @@
   overflow: hidden;
   width: 100%;
   padding: 80px 100px 100px;
+  position: relative;
 }
 
 .lightbox-image-container img {
@@ -204,6 +205,27 @@
   max-height: 100%;
   object-fit: contain;
   transition: transform 0.1s ease-out;
+}
+
+.selection-overlay {
+  position: absolute;
+  border: 3px solid #667eea;
+  background: rgba(102, 126, 234, 0.25);
+  pointer-events: none;
+  z-index: 10000;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.3);
+}
+
+.selection-dimensions {
+  position: absolute;
+  top: -25px;
+  right: 0;
+  background: rgba(0, 0, 0, 0.8);
+  color: white;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  white-space: nowrap;
 }
 
 .lightbox-footer {
