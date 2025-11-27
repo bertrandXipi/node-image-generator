@@ -23,6 +23,7 @@ export default function ModernImageGenerator({ data }: Props) {
   const [elapsedTime, setElapsedTime] = useState(0);
   const [referenceImage, setReferenceImage] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [isPromptFocused, setIsPromptFocused] = useState(false);
   const updateNodeData = useFlowStore(state => state.updateNodeData);
   const nodes = useFlowStore(state => state.nodes);
   const edges = useFlowStore(state => state.edges);
@@ -390,97 +391,91 @@ export default function ModernImageGenerator({ data }: Props) {
     }
   };
 
+  const hasGeneratedImage = !isGenerating && !data.generationFailed && data.outputs && data.outputs.length > 0;
+
   return (
-    <div className={`modern-generator ${isGenerating ? 'generating' : ''}`}>
-      {error && (
-        <div className="generation-error">
-          <span className="error-message">⚠️ {error}</span>
-          <button className="error-close" onClick={() => setError(null)} title="Fermer">✕</button>
-        </div>
-      )}
-      
-      {(connectedText || connectedImages.length > 0) && (
-        <div className="connected-indicators">
-          {connectedText && <div className="connected-indicator">📎 Texte connecté</div>}
-          {connectedImages.length > 0 && (
-            <div className="connected-indicator">
-              🖼️ {connectedImages.length} image{connectedImages.length > 1 ? 's' : ''} connectée{connectedImages.length > 1 ? 's' : ''}
-            </div>
-          )}
+    <div className={`modern-generator ${isGenerating ? 'generating' : ''} ${hasGeneratedImage ? 'has-image' : ''} ${isPromptFocused ? 'prompt-focused' : ''}`}>
+      {/* Image de fond (si générée) */}
+      {hasGeneratedImage && (
+        <div 
+          className="background-image"
+          onClick={() => setImageUrl(data.outputs![0].url || '')}
+          style={{ cursor: 'pointer' }}
+        >
+          <img 
+            src={data.outputs[0].url || ''} 
+            alt="Generated"
+          />
+          {/* Résolution en overlay en haut à droite */}
+          <div className="image-resolution">
+            {data.outputs[0].metadata?.resolution || '2K'} × {data.outputs[0].metadata?.aspectRatio || '1:1'}
+          </div>
         </div>
       )}
 
-      <div className="textarea-container">
+      {/* Timer de génération en overlay discret */}
+      {isGenerating && (
+        <div className="generation-timer-overlay">
+          {elapsedTime}s
+        </div>
+      )}
+
+      {/* Overlay d'erreur */}
+      {!isGenerating && data.generationFailed && (
+        <div className="generation-overlay-full failed">
+          <div className="failed-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+              <path d="M8.5 8.5l7 7M15.5 8.5l-7 7"/>
+            </svg>
+          </div>
+          <div className="failed-title">Image generation failed</div>
+          <div className="failed-message">
+            {data.generationError || "Couldn't generate—but no credits were used."}
+          </div>
+          <button 
+            className="retry-button nodrag"
+            onClick={() => {
+              updateNodeData(data.id, { 
+                generationFailed: false,
+                generationError: null
+              });
+              setError(null);
+            }}
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {/* Zone de prompt en overlay en bas */}
+      <div className="prompt-overlay">
+        {(connectedText || connectedImages.length > 0) && (
+          <div className="connected-indicators">
+            {connectedText && <div className="connected-indicator">Prompt (connected)</div>}
+            {connectedImages.length > 0 && (
+              <div className="connected-indicator">
+                🖼️ {connectedImages.length} image{connectedImages.length > 1 ? 's' : ''}
+              </div>
+            )}
+          </div>
+        )}
+
         <textarea
           className="modern-prompt nodrag"
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
           onKeyPress={handleKeyPress}
+          onFocus={() => setIsPromptFocused(true)}
+          onBlur={() => setIsPromptFocused(false)}
           placeholder="Describe the image you want to generate..."
-          rows={8}
+          rows={3}
           disabled={isGenerating}
         />
-        {isGenerating && (
-          <div className="generation-overlay">
-            <div className="generation-content">
-              <div className="generation-text">Generating image...</div>
-              <div className="generation-timer">{elapsedTime}s</div>
-            </div>
-          </div>
-        )}
-        {!isGenerating && data.generationFailed && (
-          <div className="generation-overlay failed">
-            <div className="generation-content">
-              <div className="failed-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
-                  <path d="M8.5 8.5l7 7M15.5 8.5l-7 7"/>
-                </svg>
-              </div>
-              <div className="failed-title">Image generation failed</div>
-              <div className="failed-message">
-                {data.generationError || "Couldn't generate—but no credits were used."}
-              </div>
-              <button 
-                className="retry-button nodrag"
-                onClick={() => {
-                  updateNodeData(data.id, { 
-                    generationFailed: false,
-                    generationError: null
-                  });
-                  setError(null);
-                }}
-              >
-                Dismiss
-              </button>
-            </div>
-          </div>
-        )}
-        {!isGenerating && !data.generationFailed && data.outputs && data.outputs.length > 0 && (
-          <div className="image-overlay">
-            <img 
-              src={data.outputs[0].url || ''} 
-              alt="Generated" 
-              onClick={() => setImageUrl(data.outputs![0].url || '')}
-              className="overlay-image"
-            />
-            <div className="image-label">Image générée - Cliquer pour agrandir</div>
-          </div>
-        )}
       </div>
 
-
-
-      <input 
-        type="file" 
-        accept="image/*" 
-        onChange={handleImageUpload}
-        disabled={isGenerating}
-        style={{ display: 'none' }}
-        id="reference-image-input"
-      />
-
-      <div className="modern-controls">
+      {/* Contrôles en overlay en bas */}
+      <div className="controls-overlay">
         <div className="control-group">
           <select 
             className="modern-select model-select nodrag"
@@ -533,16 +528,30 @@ export default function ModernImageGenerator({ data }: Props) {
         </div>
 
         <button 
-          className="generate-btn nodrag"
+          className={`generate-btn nodrag ${isGenerating ? 'generating' : ''}`}
           onClick={handleGenerate}
           disabled={isGenerating || !effectivePrompt.trim()}
           title="Générer (⌘+Enter)"
         >
-          {isGenerating ? '⏳' : '▶'}
+          {isGenerating ? (
+            <svg className="spinner-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+              <circle cx="12" cy="12" r="10" opacity="0.25"/>
+              <path d="M12 2a10 10 0 0 1 10 10" strokeLinecap="round"/>
+            </svg>
+          ) : (
+            '▶'
+          )}
         </button>
       </div>
 
-
+      <input 
+        type="file" 
+        accept="image/*" 
+        onChange={handleImageUpload}
+        disabled={isGenerating}
+        style={{ display: 'none' }}
+        id="reference-image-input"
+      />
     </div>
   );
 }
