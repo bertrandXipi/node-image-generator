@@ -9,6 +9,12 @@ assistantRouter.post('/', async (req, res) => {
   try {
     const { message, images, history } = req.body;
 
+    console.log('🤖 Assistant request:', {
+      message: message?.substring(0, 100),
+      imagesCount: images?.length || 0,
+      historyLength: history?.length || 0
+    });
+
     if (!message) {
       return res.status(400).json({
         success: false,
@@ -75,11 +81,13 @@ assistantRouter.post('/', async (req, res) => {
             }
           });
           
-          console.log(`✅ Image ajoutée: ${mimeType}, taille: ${base64Image.length} bytes`);
+          console.log(`✅ Image ajoutée: ${mimeType}, taille base64: ${base64Image.length} caractères`);
         } catch (imgError) {
-          console.error('Error loading image:', imgError);
+          console.error('❌ Error loading image:', imgError);
         }
       }
+      
+      console.log(`📸 Total images ajoutées: ${currentParts.filter(p => p.inlineData).length}`);
     }
     
     // Ajouter le texte
@@ -98,6 +106,8 @@ assistantRouter.post('/', async (req, res) => {
     );
 
     const aiResponse = response.data.candidates[0].content.parts[0].text;
+
+    console.log(`✅ Assistant response: ${aiResponse.substring(0, 100)}...`);
 
     res.json({
       success: true,

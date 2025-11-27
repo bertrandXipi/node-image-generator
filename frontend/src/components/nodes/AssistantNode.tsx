@@ -29,11 +29,11 @@ export default function AssistantNode({ data }: Props) {
     const connectedNodeIds = connectedEdges.map(e => e.source);
     const connectedNodes = nodes.filter(n => connectedNodeIds.includes(n.id));
     
-    // Extraire le texte des nodes connectés
+    // Extraire le texte des nodes connectés (exclure les URLs d'images)
     const texts = connectedNodes
       .filter(n => n.data.outputs && n.data.outputs.length > 0)
       .map(n => n.data.outputs![0].url)
-      .filter(text => typeof text === 'string' && !text.startsWith('http'));
+      .filter(text => typeof text === 'string' && !text.startsWith('http') && !text.startsWith('data:image'));
     
     return texts.join('\n\n');
   };
@@ -44,11 +44,11 @@ export default function AssistantNode({ data }: Props) {
     const connectedNodeIds = connectedEdges.map(e => e.source);
     const connectedNodes = nodes.filter(n => connectedNodeIds.includes(n.id));
     
-    // Extraire les URLs d'images des nodes connectés
+    // Extraire les URLs d'images (http:// ou data:image/)
     const images = connectedNodes
       .filter(n => n.data.outputs && n.data.outputs.length > 0)
       .map(n => n.data.outputs![0].url)
-      .filter(url => typeof url === 'string' && url.startsWith('http'));
+      .filter(url => typeof url === 'string' && (url.startsWith('http') || url.startsWith('data:image')));
     
     return images;
   };
