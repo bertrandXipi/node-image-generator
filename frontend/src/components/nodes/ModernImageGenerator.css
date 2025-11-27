@@ -62,6 +62,26 @@
   opacity: 1;
 }
 
+/* Dégradé sombre en bas pour améliorer la lisibilité des contrôles */
+.bottom-gradient {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 200px;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.8) 0%, rgba(0, 0, 0, 0.4) 50%, transparent 100%);
+  z-index: 3;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+  border-radius: 0 0 16px 16px;
+}
+
+.modern-generator:hover .bottom-gradient,
+.modern-generator.prompt-focused .bottom-gradient {
+  opacity: 1;
+}
+
 /* Résolution en haut à droite */
 .image-resolution {
   position: absolute;
@@ -164,20 +184,29 @@
   background: #5568d3;
 }
 
-/* Zone de prompt - overlay en bas */
+/* Zone de prompt - 3 états : normal (5 lignes), hover (5 lignes montées), focus (déployé) */
 .prompt-overlay {
   position: absolute;
-  bottom: 80px;
+  bottom: 16px;
   left: 16px;
   right: 16px;
+  height: auto;
   z-index: 5;
-  opacity: 0;
-  transition: opacity 0.3s ease;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  transition: bottom 0.3s ease;
 }
 
-.modern-generator:hover .prompt-overlay,
+/* Au hover : monte pour laisser place aux contrôles */
+.modern-generator:hover .prompt-overlay {
+  bottom: 104px; /* Plus haut au-dessus des contrôles */
+}
+
+/* Au focus : monte encore plus et prend 3/4 de la hauteur */
 .modern-generator.prompt-focused .prompt-overlay {
-  opacity: 1;
+  bottom: 104px;
+  top: 16px;
 }
 
 /* Prompt sans image - toujours visible */
@@ -208,9 +237,11 @@
   font-weight: 500;
 }
 
-/* Champ de prompt - texte nu sur l'image */
+/* Champ de prompt - texte nu directement sur l'image */
 .modern-prompt {
   width: 100%;
+  height: auto;
+  max-height: 120px; /* 5 lignes environ (24px par ligne) */
   padding: 0;
   background: transparent;
   border: none;
@@ -220,18 +251,51 @@
   font-weight: 400;
   line-height: 1.5;
   resize: none;
-  transition: opacity 0.3s ease;
-  min-height: 48px;
+  overflow: hidden; /* Pas de scroll en mode normal/hover */
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+  transition: max-height 0.3s ease;
+  display: block;
+}
+
+/* Au focus : déploiement complet pour prendre tout l'espace disponible */
+.modern-generator.prompt-focused .modern-prompt {
+  max-height: none;
+  height: 100%;
+  flex: 1;
+  overflow-y: auto; /* Scroll seulement en mode focus */
+}
+
+.modern-prompt:focus {
+  outline: none;
+}
+
+/* Scrollbar personnalisée pour le prompt */
+.modern-prompt::-webkit-scrollbar {
+  width: 6px;
+}
+
+.modern-prompt::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 3px;
+}
+
+.modern-prompt::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.3);
+  border-radius: 3px;
+}
+
+.modern-prompt::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.5);
 }
 
 .modern-prompt::placeholder {
   color: rgba(255, 255, 255, 0.7);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
 }
 
 .modern-prompt:focus {
   outline: none;
   color: white;
-  opacity: 1;
 }
 
 .modern-prompt:disabled {
@@ -248,7 +312,7 @@
   flex: 1;
 }
 
-/* Barre de contrôles en bas */
+/* Barre de contrôles en bas - apparaît au hover avec blur */
 .controls-overlay {
   position: absolute;
   bottom: 16px;
@@ -260,13 +324,21 @@
   align-items: flex-end;
   gap: 12px;
   opacity: 0;
-  transition: opacity 0.3s ease;
+  transform: translateY(10px);
+  pointer-events: none;
+  transition: opacity 0.3s ease, transform 0.3s ease, filter 0.3s ease;
+  filter: blur(0px);
 }
 
 .modern-generator:hover .controls-overlay,
 .modern-generator.prompt-focused .controls-overlay {
   opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+  filter: blur(0px);
 }
+
+
 
 /* Contrôles sans image - toujours visibles */
 .modern-generator:not(.has-image) .controls-overlay {
@@ -280,7 +352,7 @@
   border-radius: 0 0 16px 16px;
 }
 
-/* Groupe de contrôles gauche */
+/* Groupe de contrôles gauche - 2 lignes */
 .control-group {
   display: flex;
   flex-direction: column;
@@ -292,23 +364,22 @@
   display: flex;
   gap: 8px;
   align-items: center;
+  flex-wrap: nowrap;
 }
 
-/* Boutons pill */
+/* Boutons pill - plus compacts avec blur */
 .modern-select {
-  padding: 8px 16px;
-  background: rgba(255, 255, 255, 0.15);
-  backdrop-filter: blur(10px);
+  padding: 8px 14px;
+  background: rgba(50, 50, 50, 0.6);
+  backdrop-filter: blur(20px);
   border: none;
   border-radius: 20px;
   color: white;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 500;
   cursor: pointer;
   transition: all 0.2s;
-  display: flex;
-  align-items: center;
-  gap: 6px;
+  white-space: nowrap;
 }
 
 .modern-select:hover:not(:disabled) {
@@ -322,7 +393,7 @@
 
 .model-select {
   flex: 1;
-  min-width: 180px;
+  max-width: 240px;
 }
 
 /* Stepper de quantité */
@@ -331,8 +402,8 @@
   align-items: center;
   gap: 8px;
   padding: 6px 12px;
-  background: rgba(255, 255, 255, 0.15);
-  backdrop-filter: blur(10px);
+  background: rgba(50, 50, 50, 0.6);
+  backdrop-filter: blur(20px);
   border-radius: 20px;
 }
 
@@ -372,8 +443,8 @@
 .settings-btn {
   width: 32px;
   height: 32px;
-  background: rgba(255, 255, 255, 0.15);
-  backdrop-filter: blur(10px);
+  background: rgba(50, 50, 50, 0.6);
+  backdrop-filter: blur(20px);
   border: none;
   border-radius: 20px;
   color: white;

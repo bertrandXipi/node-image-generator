@@ -397,20 +397,26 @@ export default function ModernImageGenerator({ data }: Props) {
     <div className={`modern-generator ${isGenerating ? 'generating' : ''} ${hasGeneratedImage ? 'has-image' : ''} ${isPromptFocused ? 'prompt-focused' : ''}`}>
       {/* Image de fond (si générée) */}
       {hasGeneratedImage && (
-        <div 
-          className="background-image"
-          onClick={() => setImageUrl(data.outputs![0].url || '')}
-          style={{ cursor: 'pointer' }}
-        >
-          <img 
-            src={data.outputs[0].url || ''} 
-            alt="Generated"
-          />
-          {/* Résolution en overlay en haut à droite */}
-          <div className="image-resolution">
-            {data.outputs[0].metadata?.resolution || '2K'} × {data.outputs[0].metadata?.aspectRatio || '1:1'}
+        <>
+          <div 
+            className="background-image"
+            onClick={() => setImageUrl(data.outputs![0].url || '')}
+            style={{ cursor: 'pointer' }}
+          >
+            <img 
+              src={data.outputs[0].url || ''} 
+              alt="Generated"
+            />
           </div>
-        </div>
+          
+          {/* Dégradé sombre en bas pour lisibilité */}
+          <div className="bottom-gradient" />
+          
+          {/* Résolution en haut à droite */}
+          <div className="image-resolution">
+            {data.outputs[0].metadata?.resolution || '2048'} × {data.outputs[0].metadata?.resolution || '2048'}
+          </div>
+        </>
       )}
 
       {/* Timer de génération en overlay discret */}
@@ -450,14 +456,9 @@ export default function ModernImageGenerator({ data }: Props) {
 
       {/* Zone de prompt en overlay en bas */}
       <div className="prompt-overlay">
-        {(connectedText || connectedImages.length > 0) && (
+        {connectedText && (
           <div className="connected-indicators">
-            {connectedText && <div className="connected-indicator">Prompt (connected)</div>}
-            {connectedImages.length > 0 && (
-              <div className="connected-indicator">
-                🖼️ {connectedImages.length} image{connectedImages.length > 1 ? 's' : ''}
-              </div>
-            )}
+            <div className="connected-indicator">Prompt (connected)</div>
           </div>
         )}
 
@@ -468,8 +469,7 @@ export default function ModernImageGenerator({ data }: Props) {
           onKeyPress={handleKeyPress}
           onFocus={() => setIsPromptFocused(true)}
           onBlur={() => setIsPromptFocused(false)}
-          placeholder="Describe the image you want to generate..."
-          rows={3}
+          placeholder="Describe the image..."
           disabled={isGenerating}
         />
       </div>
@@ -477,54 +477,64 @@ export default function ModernImageGenerator({ data }: Props) {
       {/* Contrôles en overlay en bas */}
       <div className="controls-overlay">
         <div className="control-group">
-          <select 
-            className="modern-select model-select nodrag"
-            disabled
-          >
-            <option>Google Nano Banana Pro</option>
-          </select>
+          {/* Ligne 1: Modèle, Ratio, Résolution */}
+          <div className="control-row">
+            <select 
+              className="modern-select model-select nodrag"
+              disabled
+            >
+              <option>Google Nano Banana Pro</option>
+            </select>
 
-          <select 
-            className="modern-select nodrag"
-            value={aspectRatio}
-            onChange={(e) => setAspectRatio(e.target.value as AspectRatio)}
-            disabled={isGenerating}
-          >
-            <option value="1:1">□ 1:1</option>
-            <option value="16:9">▭ 16:9</option>
-            <option value="9:16">▯ 9:16</option>
-            <option value="4:3">▭ 4:3</option>
-            <option value="3:2">▭ 3:2</option>
-          </select>
+            <select 
+              className="modern-select nodrag"
+              value={aspectRatio}
+              onChange={(e) => setAspectRatio(e.target.value as AspectRatio)}
+              disabled={isGenerating}
+            >
+              <option value="1:1">□ 1:1</option>
+              <option value="16:9">▭ 16:9</option>
+              <option value="9:16">▯ 9:16</option>
+              <option value="4:3">▭ 4:3</option>
+              <option value="3:2">▭ 3:2</option>
+            </select>
 
-          <select 
-            className="modern-select nodrag"
-            value={resolution}
-            onChange={(e) => setResolution(e.target.value as Resolution)}
-            disabled={isGenerating}
-          >
-            <option value="1K">1K</option>
-            <option value="2K">2K</option>
-            <option value="4K">4K</option>
-          </select>
-        </div>
+            <select 
+              className="modern-select nodrag"
+              value={resolution}
+              onChange={(e) => setResolution(e.target.value as Resolution)}
+              disabled={isGenerating}
+            >
+              <option value="1K">1K</option>
+              <option value="2K">2K</option>
+              <option value="4K">4K</option>
+            </select>
+          </div>
 
-        <div className="variations-control nodrag">
-          <button 
-            className="var-btn nodrag"
-            onClick={() => setNumGenerations(Math.max(1, numGenerations - 1))}
-            disabled={isGenerating || numGenerations <= 1}
-          >
-            −
-          </button>
-          <span className="var-count">{numGenerations}</span>
-          <button 
-            className="var-btn nodrag"
-            onClick={() => setNumGenerations(Math.min(12, numGenerations + 1))}
-            disabled={isGenerating || numGenerations >= 12}
-          >
-            +
-          </button>
+          {/* Ligne 2: Stepper + Settings */}
+          <div className="control-row">
+            <div className="variations-control nodrag">
+              <button 
+                className="var-btn nodrag"
+                onClick={() => setNumGenerations(Math.max(1, numGenerations - 1))}
+                disabled={isGenerating || numGenerations <= 1}
+              >
+                −
+              </button>
+              <span className="var-count">{numGenerations}</span>
+              <button 
+                className="var-btn nodrag"
+                onClick={() => setNumGenerations(Math.min(12, numGenerations + 1))}
+                disabled={isGenerating || numGenerations >= 12}
+              >
+                +
+              </button>
+            </div>
+
+            <button className="settings-btn nodrag" title="Settings">
+              ⚙️
+            </button>
+          </div>
         </div>
 
         <button 
