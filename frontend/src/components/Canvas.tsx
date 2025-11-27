@@ -21,7 +21,7 @@ const edgeTypes = {
 };
 
 export default function Canvas() {
-  const { nodes, edges, onNodesChange, onEdgesChange, onConnect } = useFlowStore();
+  const { nodes, edges, onNodesChange, onEdgesChange, onConnect, addNode, updateNodeData } = useFlowStore();
   const { saveState, undo, redo } = useHistoryStore();
   const [selectedNodes, setSelectedNodes] = useState<string[]>([]);
   const viewport = useViewport();
@@ -167,28 +167,44 @@ export default function Canvas() {
 
     const handleCreateMediaNode = (event: CustomEvent) => {
       const { imageUrl, filename } = event.detail;
-      console.log('🖼️ Canvas: Création d\'un node media', { imageUrl, filename });
+      console.log('🖼️ Canvas: Événement createMediaNode reçu', { imageUrl, filename });
 
-      const newNode = {
-        id: `media-${Date.now()}`,
-        type: 'media',
-        position: { x: 100, y: 100 },
-        data: {
-          outputs: [{
-            id: Date.now().toString(),
-            url: imageUrl,
-            thumbnail: imageUrl,
-            metadata: {
-              resolution: '2K' as any,
-              aspectRatio: '1:1' as any,
-              generationTime: 0,
-              modelVersion: 'archived'
-            }
-          }]
+      // Créer un node media avec addNode
+      addNode('media' as NodeType, { x: 100, y: 100 });
+      
+      // Attendre que le node soit créé puis mettre à jour ses données
+      setTimeout(() => {
+        const currentNodes = useFlowStore.getState().nodes;
+        const mediaNodes = currentNodes.filter(n => n.data.type === 'media');
+        const lastMediaNode = mediaNodes[mediaNodes.length - 1];
+        
+        console.log('🖼️ Canvas: Nodes actuels', currentNodes.length);
+        console.log('🖼️ Canvas: Media nodes', mediaNodes.length);
+        console.log('🖼️ Canvas: Dernier media node', lastMediaNode);
+        
+        if (lastMediaNode) {
+          console.log('🖼️ Canvas: Mise à jour du node media avec l\'image', lastMediaNode.id, imageUrl);
+          
+          // Mettre à jour avec l'image en utilisant updateNodeData
+          updateNodeData(lastMediaNode.id, {
+            outputs: [{
+              id: Date.now().toString(),
+              url: imageUrl,
+              thumbnail: imageUrl,
+              metadata: {
+                resolution: '2K' as any,
+                aspectRatio: '1:1' as any,
+                generationTime: 0,
+                modelVersion: 'archived'
+              }
+            }]
+          });
+          
+          console.log('🖼️ Canvas: Node mis à jour');
+        } else {
+          console.error('🖼️ Canvas: Aucun media node trouvé !');
         }
-      };
-
-      setNodes((nds) => [...nds, newNode]);
+      }, 200);
     };
 
     console.log('👂 Canvas: Écoute des événements de recréation');

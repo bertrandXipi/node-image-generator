@@ -266,11 +266,19 @@ export default function ImageGallery(props: ImageGalleryProps = {}) {
   };
 
   const createMediaNode = (image: ArchivedImage) => {
+    console.log('🖼️ ImageGallery: Création node media', image);
+    
+    // Fermer la lightbox si ouverte
+    setSelectedImageIndex(null);
+    
+    // Fermer la galerie
     handleToggle();
+    
+    // Créer le node
     window.dispatchEvent(new CustomEvent('createMediaNode', {
       detail: {
         imageUrl: image.url,
-        filename: image.filename
+        filename: image.filename || 'image.png'
       }
     }));
   };
@@ -464,13 +472,7 @@ export default function ImageGallery(props: ImageGalleryProps = {}) {
                           <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/>
                         </svg>
                       </button>
-                      <button onClick={() => copyImageToClipboard(image.url)} title="Copier l'image dans le presse-papier">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                          <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
-                          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
-                        </svg>
-                      </button>
-                      <button onClick={() => createMediaNode(image)} title="Créer un node media dans le canvas">
+                      <button onClick={() => createMediaNode(image)} title="Ajouter au canvas">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                           <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
                           <circle cx="8.5" cy="8.5" r="1.5"/>
@@ -514,6 +516,7 @@ export default function ImageGallery(props: ImageGalleryProps = {}) {
           onNavigate={(newIndex) => setSelectedImageIndex(newIndex)}
           onRecreate={() => handleRecreate(filteredImages[selectedImageIndex])}
           imageData={filteredImages[selectedImageIndex]}
+          onCreateMediaNode={() => createMediaNode(filteredImages[selectedImageIndex])}
         />
       )}
     </>

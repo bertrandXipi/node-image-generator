@@ -19,6 +19,14 @@ export default function MediaNode({ data }: Props) {
   const updateNodeData = useFlowStore(state => state.updateNodeData);
   const setModalImageUrl = useImageModal(state => state.setImageUrl);
 
+  // Mettre à jour l'image si data.outputs change
+  useEffect(() => {
+    if (data.outputs?.[0]?.url) {
+      console.log('MediaNode: Mise à jour de l\'image depuis data.outputs', data.outputs[0].url);
+      setImageUrl(data.outputs[0].url);
+    }
+  }, [data.outputs]);
+
   const handlePasteUpload = async (file: File) => {
     if (!file.type.startsWith('image/')) {
       alert('Veuillez sélectionner une image');
