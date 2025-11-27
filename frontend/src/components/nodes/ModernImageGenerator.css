@@ -312,7 +312,7 @@
   flex: 1;
 }
 
-/* Barre de contrôles en bas - apparaît au hover avec blur */
+/* Barre de contrôles en bas - apparaît au hover */
 .controls-overlay {
   position: absolute;
   bottom: 16px;
@@ -326,8 +326,8 @@
   opacity: 0;
   transform: translateY(10px);
   pointer-events: none;
-  transition: opacity 0.3s ease, transform 0.3s ease, filter 0.3s ease;
-  filter: blur(0px);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+  will-change: opacity, transform;
 }
 
 .modern-generator:hover .controls-overlay,
@@ -335,7 +335,6 @@
   opacity: 1;
   transform: translateY(0);
   pointer-events: auto;
-  filter: blur(0px);
 }
 
 
@@ -367,11 +366,10 @@
   flex-wrap: nowrap;
 }
 
-/* Boutons pill - plus compacts avec blur */
+/* Boutons pill - plus compacts sans blur */
 .modern-select {
   padding: 8px 14px;
-  background: rgba(50, 50, 50, 0.6);
-  backdrop-filter: blur(20px);
+  background: rgba(50, 50, 50, 0.95);
   border: none;
   border-radius: 20px;
   color: white;
@@ -380,6 +378,7 @@
   cursor: pointer;
   transition: all 0.2s;
   white-space: nowrap;
+  will-change: background;
 }
 
 .modern-select:hover:not(:disabled) {
@@ -402,9 +401,9 @@
   align-items: center;
   gap: 8px;
   padding: 6px 12px;
-  background: rgba(50, 50, 50, 0.6);
-  backdrop-filter: blur(20px);
+  background: rgba(50, 50, 50, 0.95);
   border-radius: 20px;
+  will-change: background;
 }
 
 .var-btn {
@@ -439,26 +438,29 @@
   font-size: 14px;
 }
 
-/* Icône engrenage */
+/* Icône settings */
 .settings-btn {
   width: 32px;
   height: 32px;
-  background: rgba(50, 50, 50, 0.6);
-  backdrop-filter: blur(20px);
+  background: rgba(50, 50, 50, 0.95);
   border: none;
   border-radius: 20px;
   color: white;
-  font-size: 1.1rem;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.2s;
+  transition: background 0.2s;
+  will-change: background;
+}
+
+.settings-btn svg {
+  width: 16px;
+  height: 16px;
 }
 
 .settings-btn:hover {
   background: rgba(255, 255, 255, 0.25);
-  transform: rotate(90deg);
 }
 
 /* Bouton de génération (coin inférieur droit) */
@@ -477,6 +479,7 @@
   transition: all 0.2s;
   flex-shrink: 0;
   box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+  will-change: transform, background;
 }
 
 .generate-btn:hover:not(:disabled) {
