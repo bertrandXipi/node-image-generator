@@ -46,11 +46,27 @@ assistantRouter.post('/', async (req, res) => {
     // Ajouter les images en premier
     if (images && images.length > 0) {
       for (const imageUrl of images) {
-        // Télécharger l'image et la convertir en base64
         try {
-          const imageResponse = await axios.get(imageUrl, { responseType: 'arraybuffer' });
-          const base64Image = Buffer.from(imageResponse.data).toString('base64');
-          const mimeType = imageResponse.headers['content-type'] || 'image/jpeg';
+          let base64Image: string;
+          let mimeType: string;
+
+          // Vérifier si c'est une data URL
+          if (imageUrl.startsWith('data:')) {
+            // Extraire le mime type et les données base64
+            const matches = imageUrl.match(/^data:([^;]+);base64,(.+)$/);
+            if (matches) {
+              mimeType = matches[1];
+              base64Image = matches[2];
+            } else {
+              console.error('Invalid data URL format');
+              continue;
+            }
+          } else {
+            // URL normale - télécharger l'image
+            const imageResponse = await axios.get(imageUrl, { responseType: 'arraybuffer' });
+            base64Image = Buffer.from(imageResponse.data).toString('base64');
+            mimeType = imageResponse.headers['content-type'] || 'image/jpeg';
+          }
           
           currentParts.push({
             inlineData: {
@@ -58,6 +74,8 @@ assistantRouter.post('/', async (req, res) => {
               data: base64Image
             }
           });
+          
+          console.log(`✅ Image ajoutée: ${mimeType}, taille: ${base64Image.length} bytes`);
         } catch (imgError) {
           console.error('Error loading image:', imgError);
         }
