@@ -165,14 +165,42 @@ export default function Canvas() {
       }, 100);
     };
 
+    const handleCreateMediaNode = (event: CustomEvent) => {
+      const { imageUrl, filename } = event.detail;
+      console.log('🖼️ Canvas: Création d\'un node media', { imageUrl, filename });
+
+      const newNode = {
+        id: `media-${Date.now()}`,
+        type: 'media',
+        position: { x: 100, y: 100 },
+        data: {
+          outputs: [{
+            id: Date.now().toString(),
+            url: imageUrl,
+            thumbnail: imageUrl,
+            metadata: {
+              resolution: '2K' as any,
+              aspectRatio: '1:1' as any,
+              generationTime: 0,
+              modelVersion: 'archived'
+            }
+          }]
+        }
+      };
+
+      setNodes((nds) => [...nds, newNode]);
+    };
+
     console.log('👂 Canvas: Écoute des événements de recréation');
     window.addEventListener('createImageNodeWithPrompt', handleCreateNodeWithPrompt as EventListener);
     window.addEventListener('recreateWithContext', handleRecreateWithContext as EventListener);
+    window.addEventListener('createMediaNode', handleCreateMediaNode as EventListener);
     
     return () => {
       console.log('🔇 Canvas: Arrêt de l\'écoute des événements');
       window.removeEventListener('createImageNodeWithPrompt', handleCreateNodeWithPrompt as EventListener);
       window.removeEventListener('recreateWithContext', handleRecreateWithContext as EventListener);
+      window.removeEventListener('createMediaNode', handleCreateMediaNode as EventListener);
     };
   }, []);
 
