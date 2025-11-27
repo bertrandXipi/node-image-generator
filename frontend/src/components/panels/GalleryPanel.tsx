@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import ImageLightbox from '../ImageLightbox';
+import FullscreenGallery from '../FullscreenGallery';
 import './GalleryPanel.css';
 
 interface GalleryPanelProps {
@@ -21,6 +22,7 @@ export default function GalleryPanel({ isOpen, onClose }: GalleryPanelProps) {
   const [images, setImages] = useState<ArchivedImage[]>([]);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [filter, setFilter] = useState<'all' | 'text-to-image' | 'image-to-image'>('all');
+  const [isFullscreen, setIsFullscreen] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
@@ -68,6 +70,15 @@ export default function GalleryPanel({ isOpen, onClose }: GalleryPanelProps) {
     ? images 
     : images.filter(img => img.nodeType === filter);
 
+  if (isFullscreen) {
+    return (
+      <FullscreenGallery 
+        images={filteredImages}
+        onClose={() => setIsFullscreen(false)}
+      />
+    );
+  }
+
   return (
     <>
       <div className="panel-modal">
@@ -96,6 +107,9 @@ export default function GalleryPanel({ isOpen, onClose }: GalleryPanelProps) {
               onClick={() => setFilter('image-to-image')}
             >
               Image to Image ({images.filter(i => i.nodeType === 'image-to-image').length})
+            </button>
+            <button className="fullscreen-btn" onClick={() => setIsFullscreen(true)}>
+              ⛶ Écran total
             </button>
             <button className="clear-all-btn" onClick={handleClearAll}>
               🗑️ Tout supprimer

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import ImageLightbox from './ImageLightbox';
+import FullscreenGallery from './FullscreenGallery';
 import './ImageGallery.css';
 import * as api from '../services/api';
 
@@ -30,6 +31,7 @@ export default function ImageGallery(props: ImageGalleryProps = {}) {
   const [expandedPrompts, setExpandedPrompts] = useState<Set<string>>(new Set());
   const [isSlideshowActive, setIsSlideshowActive] = useState(false);
   const [slideshowInterval, setSlideshowInterval] = useState(3); // 3 secondes par défaut
+  const [isFullscreen, setIsFullscreen] = useState(false);
   
   const isOpen = externalIsOpen !== undefined ? externalIsOpen : internalIsOpen;
   const handleToggle = () => {
@@ -228,6 +230,15 @@ export default function ImageGallery(props: ImageGalleryProps = {}) {
     ? images 
     : images.filter(img => img.nodeType === filter);
 
+  if (isFullscreen) {
+    return (
+      <FullscreenGallery 
+        images={filteredImages}
+        onClose={() => setIsFullscreen(false)}
+      />
+    );
+  }
+
   return (
     <>
       {!onToggle && (
@@ -291,6 +302,18 @@ export default function ImageGallery(props: ImageGalleryProps = {}) {
                   </svg>
                 )}
                 <span>Diaporama</span>
+              </button>
+
+              <button 
+                className="fullscreen-btn"
+                onClick={() => setIsFullscreen(true)}
+                disabled={filteredImages.length === 0}
+                title="Afficher en écran total"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+                </svg>
+                <span>Écran total</span>
               </button>
               
               {isSlideshowActive && (

@@ -431,6 +431,35 @@
   cursor: not-allowed;
 }
 
+.fullscreen-btn {
+  padding: 0.4rem 0.75rem;
+  background: transparent;
+  border: 1px solid #333;
+  border-radius: 4px;
+  color: #888;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.fullscreen-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+.fullscreen-btn:hover:not(:disabled) {
+  border-color: #667eea;
+  color: #ccc;
+}
+
+.fullscreen-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
 .slideshow-interval-control {
   display: flex;
   align-items: center;

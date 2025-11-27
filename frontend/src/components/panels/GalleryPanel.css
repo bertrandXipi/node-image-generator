@@ -33,6 +33,16 @@
   color: #667eea;
 }
 
+.fullscreen-btn {
+  background: rgba(102, 126, 234, 0.1) !important;
+  border-color: rgba(102, 126, 234, 0.2) !important;
+  color: #667eea !important;
+}
+
+.fullscreen-btn:hover {
+  background: rgba(102, 126, 234, 0.2) !important;
+}
+
 .clear-all-btn {
   margin-left: auto;
   background: rgba(255, 59, 48, 0.1) !important;
