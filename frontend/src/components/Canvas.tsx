@@ -182,6 +182,7 @@ export default function Canvas() {
             id: Date.now().toString(),
             url: imageUrl,
             thumbnail: imageUrl,
+            timestamp: Date.now(),
             metadata: {
               resolution: '2K' as any,
               aspectRatio: '1:1' as any,
@@ -290,7 +291,13 @@ export default function Canvas() {
               if (newNode) {
                 try {
                   const { uploadImage } = await import('../services/api');
-                  const result = await uploadImage(file);
+                  const { compressImageFile } = await import('../utils/imageCompression');
+                  
+                  // Compresser l'image avant l'upload
+                  const compressedFile = await compressImageFile(file, 768, 0.85);
+                  console.log(`🗜️ Image collée compressée: ${file.size} → ${compressedFile.size} bytes`);
+                  
+                  const result = await uploadImage(compressedFile);
                   const fullUrl = result.url.startsWith('http') ? result.url : `http://localhost:3001${result.url}`;
                   
                   updateNodeData(newNode.id, {
@@ -537,11 +544,26 @@ export default function Canvas() {
       const newNode = allNodes[allNodes.length - 1];
       
       if (newNode) {
+        // Déterminer le handle cible en fonction du handle source
+        let targetHandle = 'text-input';
+        
+        // Si le handle source est un handle image, connecter au handle image
+        const sourceHandleId = pendingConnection.sourceHandleId;
+        if (sourceHandleId === 'image-output' || !sourceHandleId) {
+          // Par défaut (pas de sourceHandleId) ou image-output -> handle image
+          // Vérifier si le node cible a un handle image-input
+          if (nodeType !== NodeType.TEXT_NODE && 
+              nodeType !== NodeType.MEDIA && 
+              nodeType !== NodeType.TEXT_ITERATOR) {
+            targetHandle = 'image-input';
+          }
+        }
+        
         onConnect({
           source: pendingConnection.sourceNodeId,
           sourceHandle: pendingConnection.sourceHandleId || null,
           target: newNode.id,
-          targetHandle: 'text-input'
+          targetHandle: targetHandle
         });
       }
     }, 50);

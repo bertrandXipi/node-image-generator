@@ -3,6 +3,7 @@ import { BaseNodeData } from '@nano-banana/shared';
 import { uploadImage } from '../../services/api';
 import { useFlowStore } from '../../store/useFlowStore';
 import { useImageModal } from '../../store/useImageModal';
+import { compressImageFile } from '../../utils/imageCompression';
 import './MediaNode.css';
 
 interface Props {
@@ -35,7 +36,11 @@ export default function MediaNode({ data }: Props) {
 
     setIsLoading(true);
     try {
-      const result = await uploadImage(file);
+      // Compresser l'image avant l'upload
+      const compressedFile = await compressImageFile(file, 768, 0.85);
+      console.log(`🗜️ Image compressée: ${file.size} → ${compressedFile.size} bytes (${Math.round((1 - compressedFile.size / file.size) * 100)}% réduction)`);
+      
+      const result = await uploadImage(compressedFile);
       console.log('Upload result:', result);
       
       // Construire l'URL complète avec le backend
@@ -108,7 +113,11 @@ export default function MediaNode({ data }: Props) {
 
     setIsLoading(true);
     try {
-      const result = await uploadImage(file);
+      // Compresser l'image avant l'upload
+      const compressedFile = await compressImageFile(file, 768, 0.85);
+      console.log(`🗜️ Image compressée: ${file.size} → ${compressedFile.size} bytes (${Math.round((1 - compressedFile.size / file.size) * 100)}% réduction)`);
+      
+      const result = await uploadImage(compressedFile);
       console.log('Upload result:', result);
       
       // Construire l'URL complète avec le backend

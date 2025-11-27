@@ -1,9 +1,11 @@
 import { useState, useEffect, useRef } from 'react';
 import './FullscreenGallery.css';
+import { compressImage, compressImageRegion } from '../utils/imageCompression';
 
 interface ArchivedImage {
   id: string;
   url: string;
+  filename?: string;
   prompt?: string;
   resolution?: string;
   aspectRatio?: string;
@@ -144,23 +146,31 @@ export default function FullscreenGallery({ images, onClose }: FullscreenGallery
     }
   };
 
-  const createMediaNode = (image: ArchivedImage) => {
+  const createMediaNode = async (image: ArchivedImage) => {
     console.log('🖼️ FullscreenGallery: Création node media', image);
     
-    // Fermer la lightbox
-    setSelectedImageIndex(null);
-    setZoom(1);
-    
-    // Fermer le fullscreen
-    onClose();
-    
-    // Créer le node
-    window.dispatchEvent(new CustomEvent('createMediaNode', {
-      detail: {
-        imageUrl: image.url,
-        filename: image.filename || 'image.png'
-      }
-    }));
+    try {
+      // Compresser l'image avant de créer le node
+      const compressedUrl = await compressImage(image.url, 768, 0.85);
+      
+      // Fermer la lightbox
+      setSelectedImageIndex(null);
+      setZoom(1);
+      
+      // Fermer le fullscreen
+      onClose();
+      
+      // Créer le node avec l'image compressée
+      window.dispatchEvent(new CustomEvent('createMediaNode', {
+        detail: {
+          imageUrl: compressedUrl,
+          filename: image.filename || 'image.png'
+        }
+      }));
+    } catch (error) {
+      console.error('❌ Erreur compression image:', error);
+      alert('Erreur lors de la compression de l\'image');
+    }
   };
 
   const extractAndCreateNode = async () => {
@@ -184,29 +194,26 @@ export default function FullscreenGallery({ images, onClose }: FullscreenGallery
     const sw = width * scaleX;
     const sh = height * scaleY;
     
-    // Extraction via canvas
-    const canvas = document.createElement('canvas');
-    canvas.width = sw;
-    canvas.height = sh;
-    const ctx = canvas.getContext('2d');
-    
-    if (!ctx) return;
-    
-    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
-    const croppedUrl = canvas.toDataURL('image/png');
-    
-    // Fermer tout
-    setSelectedImageIndex(null);
-    setZoom(1);
-    onClose();
-    
-    // Dispatcher l'événement une seule fois
-    window.dispatchEvent(new CustomEvent('createMediaNode', {
-      detail: {
-        imageUrl: croppedUrl,
-        filename: 'cropped-image.png'
-      }
-    }));
+    try {
+      // Extraction et compression via la fonction utilitaire
+      const compressedUrl = compressImageRegion(img, sx, sy, sw, sh, 768, 0.85);
+      
+      // Fermer tout
+      setSelectedImageIndex(null);
+      setZoom(1);
+      onClose();
+      
+      // Dispatcher l'événement une seule fois
+      window.dispatchEvent(new CustomEvent('createMediaNode', {
+        detail: {
+          imageUrl: compressedUrl,
+          filename: 'cropped-image.jpg'
+        }
+      }));
+    } catch (error) {
+      console.error('❌ Erreur extraction/compression:', error);
+      alert('Erreur lors de l\'extraction de la zone');
+    }
   };
 
   return (

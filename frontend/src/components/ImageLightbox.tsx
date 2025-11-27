@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from 'react';
 import './ImageLightbox.css';
+import { compressImage, compressImageRegion } from '../utils/imageCompression';
 
 interface Props {
   images?: string[];
@@ -28,18 +29,26 @@ export default function ImageLightbox({ images, currentIndex = 0, imageUrl, onCl
     }
   };
 
-  const handleCreateMediaNode = () => {
-    if (onCreateMediaNode) {
-      onCreateMediaNode();
-    } else {
-      console.log('🖼️ ImageLightbox: Création node media', currentImageUrl);
-      onClose();
-      window.dispatchEvent(new CustomEvent('createMediaNode', {
-        detail: {
-          imageUrl: currentImageUrl,
-          filename: imageData?.filename || 'image.png'
-        }
-      }));
+  const handleCreateMediaNode = async () => {
+    try {
+      // Compresser l'image avant de créer le node
+      const compressedUrl = await compressImage(currentImageUrl, 768, 0.85);
+      
+      if (onCreateMediaNode) {
+        onCreateMediaNode();
+      } else {
+        console.log('🖼️ ImageLightbox: Création node media', currentImageUrl);
+        onClose();
+        window.dispatchEvent(new CustomEvent('createMediaNode', {
+          detail: {
+            imageUrl: compressedUrl,
+            filename: imageData?.filename || 'image.jpg'
+          }
+        }));
+      }
+    } catch (error) {
+      console.error('❌ Erreur compression image:', error);
+      alert('Erreur lors de la compression de l\'image');
     }
   };
 
@@ -64,30 +73,27 @@ export default function ImageLightbox({ images, currentIndex = 0, imageUrl, onCl
     const sw = width * scaleX;
     const sh = height * scaleY;
     
-    // Extraction via canvas
-    const canvas = document.createElement('canvas');
-    canvas.width = sw;
-    canvas.height = sh;
-    const ctx = canvas.getContext('2d');
-    
-    if (!ctx) return;
-    
-    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
-    const croppedUrl = canvas.toDataURL('image/png');
-    
-    // Dispatcher l'événement
-    window.dispatchEvent(new CustomEvent('createMediaNode', {
-      detail: {
-        imageUrl: croppedUrl,
-        filename: 'cropped-image.png'
+    try {
+      // Extraction et compression via la fonction utilitaire
+      const compressedUrl = compressImageRegion(img, sx, sy, sw, sh, 768, 0.85);
+      
+      // Dispatcher l'événement
+      window.dispatchEvent(new CustomEvent('createMediaNode', {
+        detail: {
+          imageUrl: compressedUrl,
+          filename: 'cropped-image.jpg'
+        }
+      }));
+      
+      // Fermer toutes les modales
+      if (onCreateMediaNode) {
+        onCreateMediaNode();
+      } else {
+        onClose();
       }
-    }));
-    
-    // Fermer toutes les modales
-    if (onCreateMediaNode) {
-      onCreateMediaNode();
-    } else {
-      onClose();
+    } catch (error) {
+      console.error('❌ Erreur extraction/compression:', error);
+      alert('Erreur lors de l\'extraction de la zone');
     }
   };
   const imagesList = images || (imageUrl ? [imageUrl] : []);

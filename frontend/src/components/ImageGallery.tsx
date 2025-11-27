@@ -14,6 +14,7 @@ interface ArchivedImage {
   aspectRatio?: string;
   timestamp: number;
   nodeType: string;
+  generationContext?: any;
 }
 
 interface ImageGalleryProps {
@@ -265,23 +266,32 @@ export default function ImageGallery(props: ImageGalleryProps = {}) {
     }
   };
 
-  const createMediaNode = (image: ArchivedImage, skipDispatch = false) => {
+  const createMediaNode = async (image: ArchivedImage, skipDispatch = false) => {
     console.log('🖼️ ImageGallery: Création node media', image, 'skipDispatch:', skipDispatch);
     
-    // Fermer la lightbox si ouverte
-    setSelectedImageIndex(null);
-    
-    // Fermer la galerie
-    handleToggle();
-    
-    // Créer le node seulement si pas déjà dispatché
-    if (!skipDispatch) {
-      window.dispatchEvent(new CustomEvent('createMediaNode', {
-        detail: {
-          imageUrl: image.url,
-          filename: image.filename || 'image.png'
-        }
-      }));
+    try {
+      // Compresser l'image avant de créer le node
+      const { compressImage } = await import('../utils/imageCompression');
+      const compressedUrl = await compressImage(image.url, 768, 0.85);
+      
+      // Fermer la lightbox si ouverte
+      setSelectedImageIndex(null);
+      
+      // Fermer la galerie
+      handleToggle();
+      
+      // Créer le node seulement si pas déjà dispatché
+      if (!skipDispatch) {
+        window.dispatchEvent(new CustomEvent('createMediaNode', {
+          detail: {
+            imageUrl: compressedUrl,
+            filename: image.filename || 'image.jpg'
+          }
+        }));
+      }
+    } catch (error) {
+      console.error('❌ Erreur compression image:', error);
+      alert('Erreur lors de la compression de l\'image');
     }
   };
 
