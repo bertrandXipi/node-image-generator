@@ -643,6 +643,7 @@ export default function Canvas() {
         selectionMode={'partial' as any}
         snapToGrid={true}
         snapGrid={[20, 20]}
+        translateExtent={[[-Infinity, -Infinity], [Infinity, Infinity]]}
       >
         <AdaptiveBackground currentZoom={currentZoom} />
         <Controls />

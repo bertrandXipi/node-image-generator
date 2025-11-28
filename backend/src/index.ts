@@ -30,7 +30,21 @@ if (!fs.existsSync(nanoDir)) {
   fs.mkdirSync(nanoDir, { recursive: true });
 }
 
-app.use(cors());
+// CORS restreint aux origines autorisées
+const allowedOrigins = process.env.ALLOWED_ORIGINS?.split(',') || ['http://localhost:5173', 'http://localhost:3000'];
+app.use(cors({
+  origin: (origin, callback) => {
+    // Autoriser les requêtes sans origin (mobile apps, curl, etc.)
+    if (!origin) return callback(null, true);
+    
+    if (allowedOrigins.includes(origin)) {
+      callback(null, true);
+    } else {
+      callback(new Error('Not allowed by CORS'));
+    }
+  },
+  credentials: true
+}));
 app.use(express.json({ limit: '50mb' }));
 app.use('/uploads', express.static(uploadsDir));
 app.use('/nano-images', express.static(nanoDir));
