@@ -6,61 +6,18 @@
   position: relative;
 }
 
-/* Background avec points fixes en pixels écran */
-.react-flow__renderer {
-  background-image: radial-gradient(circle, #555 1.5px, transparent 1.5px);
-  background-size: 30px 30px;
-  background-position: 0 0;
-}
+
 
 /* Curseurs personnalisés pour le canvas */
 .react-flow__pane {
-  cursor: default !important;
-}
-
-.react-flow__pane.dragging {
-  cursor: grabbing !important;
-}
-
-/* Curseur normal sur le canvas */
-.react-flow {
-  cursor: default !important;
-}
-
-/* Curseur grab quand on peut déplacer */
-.react-flow.react-flow__pane {
   cursor: grab !important;
 }
 
-/* Curseur grabbing pendant le déplacement */
-.react-flow.react-flow__pane:active {
+.react-flow__pane:active {
   cursor: grabbing !important;
 }
 
-/* Dégradé radial sur le canvas pour effet de vignette sur les points */
-.canvas-container::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: radial-gradient(
-    ellipse at center,
-    transparent 0%,
-    transparent 20%,
-    rgba(10, 10, 10, 0.6) 50%,
-    rgba(10, 10, 10, 0.9) 80%,
-    rgba(10, 10, 10, 0.95) 100%
-  );
-  pointer-events: none;
-  z-index: 1;
-}
 
-.react-flow {
-  position: relative;
-  z-index: 0;
-}
 
 .react-flow__node {
   background: #1a1a1a;

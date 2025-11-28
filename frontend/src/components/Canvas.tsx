@@ -12,9 +12,36 @@ import ImageModal from './ImageModal';
 import NodeCreationMenu from './NodeCreationMenu';
 import './Canvas.css';
 
-// Background CSS fixe - ne suit pas le zoom du canvas
-function AdaptiveBackground() {
-  return null; // On utilise le CSS à la place
+// Background avec compensation inverse du zoom
+// Plus le zoom est petit, plus on augmente gap/size pour compenser
+function AdaptiveBackground({ currentZoom }: { currentZoom: number }) {
+  // Compensation inverse du zoom mais atténuée
+  // Plus le zoom est petit, plus on augmente gap/size pour compenser
+  const compensation = 1 / Math.pow(currentZoom, 0.7); // 0.7 = atténuation
+  
+  const mainGap = 20 * compensation;
+  const mainSize = 1.5 * compensation;
+  const largeGap = 80 * compensation;
+  const largeSize = 2.5 * compensation;
+  
+  return (
+    <>
+      <Background
+        id="grid-main"
+        variant={BackgroundVariant.Dots}
+        gap={mainGap}
+        size={mainSize}
+        color="rgba(150, 150, 150, 0.5)"
+      />
+      <Background
+        id="grid-large"
+        variant={BackgroundVariant.Dots}
+        gap={largeGap}
+        size={largeSize}
+        color="rgba(130, 130, 130, 0.6)"
+      />
+    </>
+  );
 }
 
 const nodeTypes = {
@@ -35,6 +62,7 @@ export default function Canvas() {
   const [showNodeMenu, setShowNodeMenu] = useState(false);
   const [nodeMenuPosition, setNodeMenuPosition] = useState({ x: 0, y: 0 });
   const [pendingConnection, setPendingConnection] = useState<{ sourceNodeId: string; sourceHandleId?: string; position: { x: number; y: number } } | null>(null);
+  const [currentZoom, setCurrentZoom] = useState(0.8);
 
   // Mettre à jour le viewport dans le store
   useEffect(() => {
@@ -593,6 +621,7 @@ export default function Canvas() {
         onConnectEnd={handleConnectEnd}
         onDragOver={onDragOver}
         onDrop={onDrop}
+        onMove={(_, viewport) => setCurrentZoom(viewport.zoom)}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
         fitView
@@ -600,11 +629,13 @@ export default function Canvas() {
         maxZoom={4}
         defaultViewport={{ x: 0, y: 0, zoom: 0.8 }}
         selectionOnDrag
-        panOnDrag={[1, 2]}
+        panOnDrag={true}
         multiSelectionKeyCode="Shift"
         selectionMode={'partial' as any}
+        snapToGrid={true}
+        snapGrid={[20, 20]}
       >
-        <AdaptiveBackground />
+        <AdaptiveBackground currentZoom={currentZoom} />
         <Controls />
         <MiniMap
           nodeColor="#667eea"
