@@ -69,6 +69,11 @@ export default function Canvas() {
     setViewport(viewport);
   }, [viewport, setViewport]);
 
+  // Optimiser onMove avec useCallback
+  const handleMove = useCallback((_, viewport) => {
+    setCurrentZoom(viewport.zoom);
+  }, []);
+
   const onDragOver = useCallback((event: React.DragEvent) => {
     event.preventDefault();
     event.dataTransfer.dropEffect = 'move';
@@ -621,15 +626,19 @@ export default function Canvas() {
         onConnectEnd={handleConnectEnd}
         onDragOver={onDragOver}
         onDrop={onDrop}
-        onMove={(_, viewport) => setCurrentZoom(viewport.zoom)}
+        onMove={handleMove}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
         fitView
         minZoom={0.05}
         maxZoom={4}
         defaultViewport={{ x: 0, y: 0, zoom: 0.8 }}
-        selectionOnDrag
-        panOnDrag={true}
+        selectionOnDrag={true}
+        panOnDrag={[1, 2]}
+        zoomOnScroll={true}
+        zoomOnPinch={true}
+        zoomOnDoubleClick={false}
+        multiSelectionKeyCode="Shift"
         multiSelectionKeyCode="Shift"
         selectionMode={'partial' as any}
         snapToGrid={true}

@@ -8,13 +8,9 @@
 
 
 
-/* Curseurs personnalisés pour le canvas */
+/* Curseur flèche par défaut */
 .react-flow__pane {
-  cursor: grab !important;
-}
-
-.react-flow__pane:active {
-  cursor: grabbing !important;
+  cursor: default !important;
 }
 
 
