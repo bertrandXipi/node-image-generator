@@ -21,7 +21,7 @@ const edgeTypes = {
 };
 
 export default function Canvas() {
-  const { nodes, edges, onNodesChange, onEdgesChange, onConnect, addNode, updateNodeData } = useFlowStore();
+  const { nodes, edges, onNodesChange, onEdgesChange, onConnect, addNode, updateNodeData, setViewport } = useFlowStore();
   const { saveState, undo, redo } = useHistoryStore();
   const [selectedNodes, setSelectedNodes] = useState<string[]>([]);
   const viewport = useViewport();
@@ -30,6 +30,11 @@ export default function Canvas() {
   const [showNodeMenu, setShowNodeMenu] = useState(false);
   const [nodeMenuPosition, setNodeMenuPosition] = useState({ x: 0, y: 0 });
   const [pendingConnection, setPendingConnection] = useState<{ sourceNodeId: string; sourceHandleId?: string; position: { x: number; y: number } } | null>(null);
+
+  // Mettre à jour le viewport dans le store
+  useEffect(() => {
+    setViewport(viewport);
+  }, [viewport, setViewport]);
 
   const onDragOver = useCallback((event: React.DragEvent) => {
     event.preventDefault();
@@ -586,7 +591,7 @@ export default function Canvas() {
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
         fitView
-        minZoom={0.1}
+        minZoom={0.05}
         maxZoom={4}
         defaultViewport={{ x: 0, y: 0, zoom: 0.8 }}
         selectionOnDrag
@@ -594,7 +599,7 @@ export default function Canvas() {
         multiSelectionKeyCode="Shift"
         selectionMode={'partial' as any}
       >
-        <Background color="#333" gap={16} />
+        <Background color="#666" gap={16} size={2} />
         <Controls />
         <MiniMap
           nodeColor="#667eea"
