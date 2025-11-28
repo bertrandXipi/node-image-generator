@@ -31,9 +31,37 @@ export default function MultiSelectionToolbar({ selectedNodeIds }: Props) {
     });
   };
 
-  const handleGroup = () => {
-    // TODO: Fonctionnalité de groupement à implémenter
-    console.log('Grouper les nodes:', selectedNodeIds);
+  const handleArrange = () => {
+    // Réorganiser les nodes en grille
+    const selectedNodes = nodes.filter(n => selectedNodeIds.includes(n.id));
+    if (selectedNodes.length === 0) return;
+
+    // Calculer le nombre de colonnes (racine carrée arrondie)
+    const cols = Math.ceil(Math.sqrt(selectedNodes.length));
+    const gap = 100; // Espacement entre les nodes
+    const nodeWidth = 600; // Largeur approximative d'un node
+    const nodeHeight = 500; // Hauteur approximative d'un node
+
+    // Trouver le centre de la sélection actuelle
+    const centerX = selectedNodes.reduce((sum, n) => sum + n.position.x, 0) / selectedNodes.length;
+    const centerY = selectedNodes.reduce((sum, n) => sum + n.position.y, 0) / selectedNodes.length;
+
+    // Réorganiser en grille
+    const changes = selectedNodes.map((node, index) => {
+      const col = index % cols;
+      const row = Math.floor(index / cols);
+      
+      const newX = centerX - ((cols * (nodeWidth + gap)) / 2) + col * (nodeWidth + gap);
+      const newY = centerY - ((Math.ceil(selectedNodes.length / cols) * (nodeHeight + gap)) / 2) + row * (nodeHeight + gap);
+
+      return {
+        type: 'position' as const,
+        id: node.id,
+        position: { x: newX, y: newY }
+      };
+    });
+
+    onNodesChange(changes);
   };
 
   return (
@@ -43,6 +71,19 @@ export default function MultiSelectionToolbar({ selectedNodeIds }: Props) {
       </span>
       
       <div className="multi-toolbar-actions">
+        <button 
+          className="multi-toolbar-btn arrange-btn"
+          onClick={handleArrange}
+          title="Réorganiser en grille"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <rect x="3" y="3" width="7" height="7" rx="1"/>
+            <rect x="14" y="3" width="7" height="7" rx="1"/>
+            <rect x="3" y="14" width="7" height="7" rx="1"/>
+            <rect x="14" y="14" width="7" height="7" rx="1"/>
+          </svg>
+        </button>
+        
         <button 
           className="multi-toolbar-btn duplicate-btn"
           onClick={handleDuplicate}
