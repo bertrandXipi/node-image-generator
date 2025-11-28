@@ -6,6 +6,13 @@
   position: relative;
 }
 
+/* Background avec points fixes en pixels écran */
+.react-flow__renderer {
+  background-image: radial-gradient(circle, #555 1.5px, transparent 1.5px);
+  background-size: 30px 30px;
+  background-position: 0 0;
+}
+
 /* Curseurs personnalisés pour le canvas */
 .react-flow__pane {
   cursor: default !important;

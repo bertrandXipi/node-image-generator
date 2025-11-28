@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, useRef } from 'react';
-import ReactFlow, { Background, Controls, MiniMap, useViewport } from 'reactflow';
+import ReactFlow, { Background, BackgroundVariant, Controls, MiniMap, useViewport, useOnViewportChange } from 'reactflow';
 import { NodeType } from '@nano-banana/shared';
 import { useFlowStore } from '../store/useFlowStore';
 import { useHistoryStore } from '../store/useHistoryStore';
@@ -11,6 +11,11 @@ import MultiSelectionToolbar from './MultiSelectionToolbar';
 import ImageModal from './ImageModal';
 import NodeCreationMenu from './NodeCreationMenu';
 import './Canvas.css';
+
+// Background CSS fixe - ne suit pas le zoom du canvas
+function AdaptiveBackground() {
+  return null; // On utilise le CSS à la place
+}
 
 const nodeTypes = {
   customNode: CustomNode
@@ -599,7 +604,7 @@ export default function Canvas() {
         multiSelectionKeyCode="Shift"
         selectionMode={'partial' as any}
       >
-        <Background color="#666" gap={16} size={2} />
+        <AdaptiveBackground />
         <Controls />
         <MiniMap
           nodeColor="#667eea"
